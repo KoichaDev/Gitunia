@@ -49,7 +49,7 @@ public sealed class SyncActions(Dispatcher host, IBranchSelectionSource selectio
         var current = selection.Current();
         var target = new SyncTarget(current.RowKind, current.Name, current.CommitHash);
         if (action == ActionIds.RemoteDeleteBranch
-            || action == ActionIds.BranchDelete && RemoteDeleteTarget.IsRemoteOnly(tab.Refs, target))
+            || action == ActionIds.BranchDelete && RemoteDeleteTarget.IsMeant(tab.Marks, tab.Refs, target))
         {
             return Send(new SyncDeleteRequested(tab.Id, target));
         }

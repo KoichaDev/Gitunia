@@ -43,3 +43,6 @@ public sealed record PromptMovedCommand(int Step) : PromptCommand;
 /// <summary>A click on an option of a one-key prompt: it answers like the option's key. Ignored for any other prompt.</summary>
 /// <param name="Index">The option, from 0, in the order the popup lists them.</param>
 public sealed record PromptChoiceSelectedCommand(int Index) : PromptCommand;
+
+/// <summary><c>Tab</c> in a list that allows marking: marks or unmarks the highlighted row and moves down.</summary>
+public sealed record PromptMarkCommand : PromptCommand;

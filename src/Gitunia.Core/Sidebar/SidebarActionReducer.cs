@@ -4,6 +4,7 @@ using Gitunia.Core.Effects;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Lists;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Stash;
 using Gitunia.Core.Status;
 using Gitunia.Core.Text;
@@ -89,6 +90,7 @@ public static class SidebarActionReducer
         || action == ActionIds.SidebarCopy
         || action == ActionIds.SidebarFilter
         || action == ActionIds.NavigateBack
+        || action == ActionIds.MarkToggle
         || action == ActionIds.Cancel;
 
     private static SidebarActionUpdate Pressed(
@@ -172,12 +174,42 @@ public static class SidebarActionReducer
             return new SidebarActionUpdate(new SidebarSession(tab.Id), [], []);
         }
 
+        if (action == ActionIds.MarkToggle)
+        {
+            return Mark(session, pressed, tab);
+        }
+
+        if (action == ActionIds.Cancel && !tab.Marks.IsEmpty)
+        {
+            return Tab(session, new ClearMarksCommand());
+        }
+
         if (action == ActionIds.NavigateBack || (action == ActionIds.Cancel && !tab.Sidebar.HasFilter))
         {
             return Focus(session, PaneKind.Graph);
         }
 
         return Tab(session, new SetSidebarFilterCommand(string.Empty));
+    }
+
+    // Marks the row and steps down; a row with nothing to mark leaves the key to its global meaning, the next pane.
+    private static SidebarActionUpdate Mark(
+        SidebarSession session,
+        SidebarActionPressed pressed,
+        RepositoryState tab)
+    {
+        if (CursorRow(tab) is { } row && SidebarMarks.Under(tab, row) is { IsEmpty: false } keys)
+        {
+            return new SidebarActionUpdate(
+                session,
+                [
+                    new ToggleMarksCommand(SidebarMarks.KindOf(row.Section), keys),
+                    new MoveSidebarCursorCommand(ActionIds.ListDown, null, pressed.PageHeight),
+                ],
+                [new FollowStashCursorEffect()]);
+        }
+
+        return Focus(session, PaneTarget(ActionIds.PaneNext, PaneKind.Sidebar, pressed.OpenPanes));
     }
 
     private static SidebarActionUpdate Typed(SidebarSession session, SidebarFilterKeyTyped typed, RepositoryState tab)

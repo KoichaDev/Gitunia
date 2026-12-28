@@ -1,3 +1,5 @@
+using Gitunia.Core.Marks;
+using System.Collections.Immutable;
 using Gitunia.Core.Running;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Repositories.Models;
@@ -58,3 +60,12 @@ public sealed record CheckStashRestoreEffect(TabId TabId, RepositoryLocation Loc
 /// <param name="Target">The file.</param>
 public sealed record RestoreStashFileEffect(TabId TabId, RepositoryLocation Location, StashFileTarget Target)
     : StashEffect(TabId, Location);
+
+/// <summary>Drop several stashes, each found by its commit.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Location">Where the operation runs.</param>
+/// <param name="Entries">The stashes.</param>
+public sealed record DropStashesEffect(
+    TabId TabId,
+    RepositoryLocation Location,
+    ImmutableArray<StashEntry> Entries) : StashEffect(TabId, Location), IBulkEffect;

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Gitunia.Core.Effects;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Prompts;
 using Gitunia.Core.Status;
@@ -40,6 +41,7 @@ public static class StashReducer
         StashApplyRequested apply => Apply(apply, context),
         StashDropConfirmed confirmed => DropConfirmed(confirmed, context),
         StashDropRequested drop => AskDrop(drop, context),
+        StashesDropConfirmed confirmed => DropMany(confirmed, context),
         StashMessageAccepted accepted => MessageAccepted(accepted, context),
         StashOperationCancelled => [],
         StashOperationFailed failed => Finished(failed.Text, StatusSeverity.Error, context),
@@ -111,6 +113,11 @@ public static class StashReducer
             return [Post(BusyNotice)];
         }
 
+        if (context.FocusedPane == PaneKind.Sidebar && !context.Marks.Of(MarkKind.Stash).IsEmpty)
+        {
+            return StashBulkDrops.Ask(context);
+        }
+
         if (EntryOf(drop.CommitHash, context) is not { } entry)
         {
             return [Post(NoStashNotice)];
@@ -134,6 +141,16 @@ public static class StashReducer
         }
 
         return [new DropStashEffect(context.TabId, context.Location, confirmed.Entry)];
+    }
+
+    private static ImmutableArray<AppEffect> DropMany(StashesDropConfirmed confirmed, StashContext context)
+    {
+        if (context.IsBusy)
+        {
+            return [Post($"{BusyNotice}; {UiTexts.NothingWas("dropped")}")];
+        }
+
+        return [new DropStashesEffect(context.TabId, context.Location, confirmed.Entries)];
     }
 
     private static ImmutableArray<AppEffect> Restore(StashRestoreFileRequested restore, StashContext context)

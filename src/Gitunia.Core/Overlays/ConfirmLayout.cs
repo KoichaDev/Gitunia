@@ -30,6 +30,40 @@ public static class ConfirmLayout
     public static int TextWidth(int width) =>
         Math.Max(1, width - OverlayMetrics.BorderWidth - OverlayMetrics.TextPadding);
 
+    /// <summary>
+    /// The prompt with its <see cref="ConfirmPrompt.Names"/> written out as lines: all of them when they fit the
+    /// screen, else the first ones and how many more there are.
+    /// </summary>
+    public static ConfirmPrompt WithNames(ConfirmPrompt prompt, int screenWidth, int screenHeight)
+    {
+        var names = prompt.Names;
+        if (names.Count == 0)
+        {
+            return prompt;
+        }
+
+        var shown = names.Count;
+        var listed = Listed(prompt, shown);
+        while (shown > 1 && !Fits(listed, screenWidth, screenHeight))
+        {
+            shown--;
+            listed = Listed(prompt, shown);
+        }
+
+        return listed;
+    }
+
+    private static ConfirmPrompt Listed(ConfirmPrompt prompt, int shown)
+    {
+        List<string> lines = [.. prompt.Lines, .. prompt.Names.Take(shown)];
+        if (shown < prompt.Names.Count)
+        {
+            lines.Add($"and {prompt.Names.Count - shown} more");
+        }
+
+        return prompt with { Lines = lines, Names = [] };
+    }
+
     /// <summary>Whether the dialog fits a screen of this size.</summary>
     public static bool Fits(ConfirmPrompt prompt, int screenWidth, int screenHeight)
     {

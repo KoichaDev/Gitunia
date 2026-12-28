@@ -1,3 +1,5 @@
+using Gitunia.Core.Marks;
+using System.Collections.Immutable;
 using Gitunia.Core.Running;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Repositories.Models;
@@ -67,3 +69,34 @@ public sealed record PruneWorktreesEffect(TabId TabId, RepositoryLocation Locati
 /// <param name="Path">The worktree directory.</param>
 /// <param name="IsSwitch">True to point the tab at it, false to open it as its own tab.</param>
 public sealed record LocateWorktreeEffect(TabId TabId, string Path, bool IsSwitch) : AppEffect;
+
+/// <summary>Remove several worktrees; without <paramref name="Force"/> those with changes stay.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Location">Where the operation runs.</param>
+/// <param name="Paths">The worktrees.</param>
+/// <param name="Force">Delete uncommitted changes too.</param>
+public sealed record RemoveWorktreesEffect(
+    TabId TabId,
+    RepositoryLocation Location,
+    ImmutableArray<string> Paths,
+    bool Force) : WorktreeEffect(TabId, Location), IBulkEffect;
+
+/// <summary>Lock several worktrees.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Location">Where the operation runs.</param>
+/// <param name="Paths">The worktrees.</param>
+/// <param name="Reason">Why, empty for no reason.</param>
+public sealed record LockWorktreesEffect(
+    TabId TabId,
+    RepositoryLocation Location,
+    ImmutableArray<string> Paths,
+    string Reason) : WorktreeEffect(TabId, Location), IBulkEffect;
+
+/// <summary>Unlock several worktrees.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Location">Where the operation runs.</param>
+/// <param name="Paths">The worktrees.</param>
+public sealed record UnlockWorktreesEffect(
+    TabId TabId,
+    RepositoryLocation Location,
+    ImmutableArray<string> Paths) : WorktreeEffect(TabId, Location), IBulkEffect;

@@ -11,6 +11,12 @@ namespace Gitunia.Core.Overlays;
 /// <param name="YesLabel">What <c>y</c> does, such as <c>Discard changes</c>.</param>
 public sealed record ConfirmPrompt(string Title, IReadOnlyList<string> Lines, string Consequence, string YesLabel)
 {
+    /// <summary>
+    /// The things the action works on, one row each under <see cref="Lines"/>. The shell lists as many as fit the
+    /// screen and counts the rest (<see cref="ConfirmLayout.WithNames"/>).
+    /// </summary>
+    public IReadOnlyList<string> Names { get; init; } = [];
+
     /// <summary>Whether the dialog has a warning row.</summary>
     public bool HasConsequence => Consequence.Length > 0;
 }

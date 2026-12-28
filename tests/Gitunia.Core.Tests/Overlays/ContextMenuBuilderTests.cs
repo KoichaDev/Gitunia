@@ -150,7 +150,7 @@ public class ContextMenuBuilderTests
     [Fact]
     public void GivenAShortMenu_WhenBuilding_ThenThereAreNoGroups()
     {
-        var actions = RowActions.OfSidebarRow(Row(SidebarRowKind.Stash, SidebarSection.Stashes));
+        var actions = RowActions.OfSidebarRow(Row(SidebarRowKind.Section, SidebarSection.Stashes));
 
         var entries = ContextMenuBuilder.Build(Table, DefaultKeymap.SidebarView, actions);
 

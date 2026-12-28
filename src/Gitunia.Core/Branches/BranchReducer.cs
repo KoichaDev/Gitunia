@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Gitunia.Core.Effects;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Prompts;
 using Gitunia.Core.Sidebar;
@@ -31,7 +32,10 @@ public static class BranchReducer
         BranchDeleteChosen chosen => DeleteChosen(chosen, context),
         BranchDeleteConfirmed confirmed => DeleteConfirmed(confirmed, context),
         BranchDeleteNeedsForce needsForce => AskForce(needsForce),
-        BranchDeleteRequested request => BranchDeletes.Request(request.Target, context),
+        BranchDeleteRequested request => DeleteRequested(request, context),
+        BranchesDeleteChosen chosen => BranchBulkDeletes.Ask(chosen.Names, context),
+        BranchesDeleteConfirmed confirmed => BranchBulkDeletes.Confirmed(confirmed, context),
+        BranchesNeedForce needsForce => BranchBulkDeletes.AskForce(needsForce),
         BranchDetachRequested request => Detach(request, context),
         BranchFastForwardRequested request => BranchUpstreams.FastForward(request.Target, context),
         BranchForceDeleteConfirmed confirmed => ForceDeleteConfirmed(confirmed, context),
@@ -52,6 +56,16 @@ public static class BranchReducer
     /// <summary>A warning status, the way a refusal is told.</summary>
     internal static PostStatusEffect Post(string text, StatusSeverity severity = StatusSeverity.Warning) =>
         new(text, severity);
+
+    // Marked branches win over the row under the cursor.
+    private static ImmutableArray<AppEffect> DeleteRequested(BranchDeleteRequested request, BranchContext context)
+    {
+        var marked = context.Marks.Of(MarkKind.LocalBranch);
+
+        return marked.IsEmpty
+            ? BranchDeletes.Request(request.Target, context)
+            : BranchBulkDeletes.Ask(marked, context);
+    }
 
     private static ImmutableArray<AppEffect> Create(BranchCreateRequested request, BranchContext context)
     {

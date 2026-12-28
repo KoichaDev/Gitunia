@@ -1,5 +1,6 @@
 using Gitunia.Core.Details;
 using Gitunia.Core.DiffPane;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Sidebar;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Tabs;
@@ -49,6 +50,8 @@ public static class RepositoryReducer
         OperationLoadedCommand operation => state with { Operation = operation.Operation },
         RebaseAutoStashLoadedCommand autoStash => state with { RebaseAutoStash = autoStash.IsOn },
         SidebarCommand sidebar => SidebarReducer.Reduce(state, sidebar),
+        ToggleMarksCommand marks => state with { Marks = state.Marks.Toggle(marks.Kind, marks.Keys) },
+        ClearMarksCommand => state with { Marks = MarkSet.None },
         SetTabNameCommand rename => state with { CustomName = RepositoryState.NormalizeName(rename.Name) },
         SetMissingCommand missing => ReduceMissing(state, missing),
         _ => state,

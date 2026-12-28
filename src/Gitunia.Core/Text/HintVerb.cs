@@ -17,6 +17,9 @@ public static class HintVerb
     /// <summary>Esc abandons what is being typed or picked, or ends a mode.</summary>
     public const string Cancel = "cancel";
 
+    /// <summary>Tab marks or unmarks the highlighted row.</summary>
+    public const string Mark = "mark";
+
     /// <summary>Esc empties a filter or a search.</summary>
     public const string Clear = "clear";
 

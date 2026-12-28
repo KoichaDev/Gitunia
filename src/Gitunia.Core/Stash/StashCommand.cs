@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Gitunia.Core.Running;
 using Gitunia.Core.Status;
 using Gitunia.Core.Workspaces.Tabs;
@@ -88,3 +89,8 @@ public sealed record StashRestoreChecked(TabId TabId, StashFileTarget Target, St
 {
     RunningOperationKind IOperationResult.Kind => RunningOperationKind.Stash;
 }
+
+/// <summary><c>y</c> in the confirm of a drop of several stashes.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Entries">The stashes.</param>
+public sealed record StashesDropConfirmed(TabId TabId, ImmutableArray<StashEntry> Entries) : StashCommand(TabId);

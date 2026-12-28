@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Gitunia.Core.Effects;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Prompts;
 using Gitunia.Core.Text;
@@ -22,6 +23,22 @@ internal static class SyncRemoteDelete
             return [SyncReducer.Post(SyncReducer.BusyNotice)];
         }
 
+        var marked = context.Marks.Of(MarkKind.RemoteBranch);
+        if (!marked.IsEmpty)
+        {
+            var listing = new ListSyncRemotesEffect(
+                context.TabId,
+                context.Location,
+                SyncRemotesPurpose.Delete,
+                null,
+                null)
+            {
+                Marked = marked,
+            };
+
+            return [listing];
+        }
+
         var named = RemoteDeleteTarget.Names(context.Refs, request.Target);
         var direct = named.Count == 1 ? named[0] : null;
 
@@ -32,6 +49,11 @@ internal static class SyncRemoteDelete
     public static ImmutableArray<AppEffect> Listed(SyncRemotesListed listed, SyncContext context)
     {
         var branches = RemoteBranchesOf(context.Refs, listed.Remotes);
+        if (!listed.Marked.IsEmpty)
+        {
+            return SyncBulkDeletes.Ask(listed.Marked, listed.Remotes, branches, context);
+        }
+
         if (listed.DirectName is { } direct)
         {
             return AskRow(direct, listed.Remotes, branches, context);

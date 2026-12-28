@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Gitunia.Core.Workspaces.Panes;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Repositories.Models;
 using Gitunia.Git.Stash;
@@ -17,4 +18,8 @@ public sealed record StashContext(
     RepositoryLocation Location,
     ImmutableArray<StashEntry> Stashes,
     PaneKind FocusedPane,
-    bool IsBusy);
+    bool IsBusy)
+{
+    /// <summary>The rows marked in the tab.</summary>
+    public MarkSet Marks { get; init; } = MarkSet.None;
+}

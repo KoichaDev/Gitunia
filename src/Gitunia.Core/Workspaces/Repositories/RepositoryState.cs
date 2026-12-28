@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Gitunia.Core.Commits;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Sidebar;
 using Gitunia.Core.Running;
 using Gitunia.Core.Sync;
@@ -60,6 +61,9 @@ public sealed record RepositoryState(
 
     /// <summary>The commit message box of this tab: its draft and what the box is doing; the root reducer keeps it.</summary>
     public CommitState Commit { get; init; } = CommitState.Empty;
+
+    /// <summary>The rows marked for a bulk action.</summary>
+    public MarkSet Marks { get; init; } = MarkSet.None;
 
     /// <summary>The path git commands for this tab run against.</summary>
     public string CommandPath => Location.CommandPath;

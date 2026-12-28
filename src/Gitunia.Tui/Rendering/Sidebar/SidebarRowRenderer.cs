@@ -42,7 +42,7 @@ public static class SidebarRowRenderer
         }
 
         return TreeRowRenderer.Leaf(
-            $"{indent}{(row.IsCurrent ? "*" : " ")} ",
+            $"{indent}{(row.IsCurrent ? "*" : " ")}{(row.IsMarked ? sidebarGlyphs.Mark : ' ')}",
             row.ShortName ?? row.Label,
             LabelRole(row),
             ExtrasOf(row, sidebarGlyphs),

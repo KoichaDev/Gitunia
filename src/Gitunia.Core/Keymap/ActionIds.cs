@@ -184,6 +184,8 @@ public static class ActionIds
 
     public static ActionId PaneFocusUp { get; } = new("pane.focus-up");
 
+    public static ActionId MarkToggle { get; } = new("mark.toggle");
+
     public static ActionId PaneNext { get; } = new("pane.next");
 
     public static ActionId PanePrevious { get; } = new("pane.previous");

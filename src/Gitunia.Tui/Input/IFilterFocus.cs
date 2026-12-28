@@ -9,4 +9,7 @@ public interface IFilterFocus
 {
     /// <summary>A filter list is open on this surface.</summary>
     bool HasFilterList { get; }
+
+    /// <summary>The rows of the open list can be marked.</summary>
+    bool CanMark => false;
 }

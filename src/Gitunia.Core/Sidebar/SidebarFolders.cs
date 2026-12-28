@@ -3,7 +3,8 @@ namespace Gitunia.Core.Sidebar;
 /// <summary>Groups branch rows by their <c>/</c>-separated prefix into nested folder rows (pure, no git).</summary>
 public static class SidebarFolders
 {
-    private const char Separator = '/';
+    /// <summary>What splits a branch name into folders.</summary>
+    public const char Separator = '/';
 
     /// <summary>The key of a prefix folder in <see cref="SidebarState.OpenedFolders"/>.</summary>
     public static string KeyOf(SidebarSection section, string path) => $"{section}:{path}";

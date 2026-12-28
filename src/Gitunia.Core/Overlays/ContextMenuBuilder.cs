@@ -39,7 +39,10 @@ public static class ContextMenuBuilder
                 ActionCatalog.Describe(action),
                 ArrowKeys.Display(bindings.Where(other => other.Action == action).Select(other => other.Sequence))[0],
                 !ActionCatalog.Unimplemented.Contains(action),
-                ActionCatalog.GroupOf(action)?.Header));
+                // Mark goes with the actions it serves and never gives a menu a second group.
+                action == ActionIds.MarkToggle && entries.Count > 0
+                    ? entries[^1].Group
+                    : ActionCatalog.GroupOf(action)?.Header));
         }
 
         return grouped ? Grouped(entries) : [.. entries.Select(entry => entry with { Group = null })];

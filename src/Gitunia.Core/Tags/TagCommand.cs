@@ -113,3 +113,15 @@ public sealed record TagRemotesFailed(TabId TabId, string Text) : TagCommand(Tab
 {
     RunningOperationKind IOperationResult.Kind => RunningOperationKind.Tags;
 }
+
+/// <summary><c>y</c> in the confirm of a delete of several tags.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Tags">The tags.</param>
+public sealed record TagsDeleteConfirmed(TabId TabId, ImmutableArray<TagDeletion> Tags) : TagCommand(TabId);
+
+/// <summary><c>y</c> in the remote delete confirm of several tags.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Remote">The remote.</param>
+/// <param name="Names">The tags.</param>
+public sealed record TagsDeleteOnRemoteConfirmed(TabId TabId, string Remote, ImmutableArray<string> Names)
+    : TagCommand(TabId);

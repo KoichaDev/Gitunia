@@ -1,3 +1,5 @@
+using Gitunia.Core.Marks;
+using System.Collections.Immutable;
 using Gitunia.Core.Running;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Repositories.Models;
@@ -114,3 +116,16 @@ public sealed record FastForwardBranchEffect(
     string UpstreamFullName,
     string OldHash,
     string NewHash) : BranchEffect(TabId, Location, null);
+
+/// <summary>Delete several local branches; without <paramref name="Force"/> the unmerged ones stay.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Location">Where the operation runs.</param>
+/// <param name="Branches">The branches.</param>
+/// <param name="Force">Delete unmerged commits too.</param>
+/// <param name="Follow">The commit the graph cursor follows to.</param>
+public sealed record DeleteBranchesEffect(
+    TabId TabId,
+    RepositoryLocation Location,
+    ImmutableArray<BranchDeletion> Branches,
+    bool Force,
+    string? Follow) : BranchEffect(TabId, Location, Follow), IBulkEffect;

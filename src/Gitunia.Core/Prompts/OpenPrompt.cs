@@ -32,6 +32,12 @@ public sealed record OpenPrompt(
     string? CancelLabel = null,
     string? Warning = null)
 {
+    /// <summary>The rows of the list can be marked.</summary>
+    public bool CanMark { get; init; }
+
+    /// <summary>The marked candidates, in the order they were marked.</summary>
+    public ImmutableArray<string> Marked { get; init; } = [];
+
     /// <summary>The text typed so far.</summary>
     public string Text => Field.Text;
 }

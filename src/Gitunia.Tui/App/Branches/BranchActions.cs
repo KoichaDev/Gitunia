@@ -29,7 +29,7 @@ public sealed class BranchActions(Dispatcher host, IBranchSelectionSource select
 
         // A remote branch (its row, or a graph commit that has only remote ones) is deleted by SyncActions.
         var target = new SyncTarget(current.RowKind, current.Name, current.CommitHash);
-        if (action == ActionIds.BranchDelete && RemoteDeleteTarget.IsRemoteOnly(tab.Refs, target))
+        if (action == ActionIds.BranchDelete && RemoteDeleteTarget.IsMeant(tab.Marks, tab.Refs, target))
         {
             return false;
         }

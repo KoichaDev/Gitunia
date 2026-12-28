@@ -161,7 +161,7 @@ public static class RowActions
     public static IReadOnlyList<ActionId> OfSidebarRow(SidebarRow row) => row.Kind switch
     {
         SidebarRowKind.Section => OfSection(row.Section),
-        SidebarRowKind.Folder => [],
+        SidebarRowKind.Folder => [ActionIds.MarkToggle],
         SidebarRowKind.LocalBranch =>
         [
             ActionIds.BranchSwitch,
@@ -174,6 +174,7 @@ public static class RowActions
             ActionIds.BranchFastForward,
             ActionIds.WorktreeOpen,
             .. Integrate,
+            ActionIds.MarkToggle,
         ],
         SidebarRowKind.RemoteBranch =>
         [
@@ -183,6 +184,7 @@ public static class RowActions
             ActionIds.BranchFastForward,
             ActionIds.RemoteDeleteBranch,
             .. Integrate,
+            ActionIds.MarkToggle,
         ],
         SidebarRowKind.Tag =>
         [
@@ -193,6 +195,7 @@ public static class RowActions
             ActionIds.BranchCreate,
             ActionIds.BranchCreateOnly,
             .. Integrate,
+            ActionIds.MarkToggle,
         ],
         SidebarRowKind.Worktree =>
         [
@@ -203,6 +206,7 @@ public static class RowActions
             ActionIds.WorktreeLock,
             ActionIds.WorktreeUnlock,
             ActionIds.WorktreePrune,
+            ActionIds.MarkToggle,
         ],
         SidebarRowKind.Stash =>
         [
@@ -211,6 +215,7 @@ public static class RowActions
             ActionIds.StashDrop,
             ActionIds.StashPush,
             ActionIds.StashPushUntracked,
+            ActionIds.MarkToggle,
         ],
         _ => [],
     };

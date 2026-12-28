@@ -102,10 +102,19 @@ public static partial class HintSet
         ListMove,
         new("l/→/Enter", "expand", [ActionIds.SidebarExpand, ActionIds.SidebarExpand, ActionIds.SidebarActivate]),
         new("h/←", "collapse", [ActionIds.SidebarCollapse, ActionIds.SidebarCollapse]),
+        new("Tab", HintVerb.Mark, [ActionIds.MarkToggle]),
         PaneMove,
         new("/", "filter", [ActionIds.SidebarFilter]),
         new("<space>s", "Changes view", [ActionIds.WorkingTreeToggle]),
         new("Ctrl-t", "repositories", [ActionIds.PickerOpen]),
+    ];
+
+    private static readonly ImmutableArray<KeyHint> SidebarMarked =
+    [
+        .. Pinned,
+        new("Tab", HintVerb.Mark, [ActionIds.MarkToggle]),
+        new("Esc", HintVerb.Clear, [ActionIds.Cancel]),
+        .. Sidebar.Skip(Pinned.Length).Where(hint => hint.Description != HintVerb.Mark),
     ];
 
     private static readonly ImmutableArray<KeyHint> Detail =

@@ -1,3 +1,5 @@
+using Gitunia.Core.Marks;
+using System.Collections.Immutable;
 using Gitunia.Core.Running;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Repositories.Models;
@@ -66,3 +68,32 @@ public sealed record PushTagEffect(TabId TabId, RepositoryLocation Location, str
 /// <param name="Name">The tag.</param>
 public sealed record DeleteTagOnRemoteEffect(TabId TabId, RepositoryLocation Location, string Remote, string Name)
     : TagEffect(TabId, Location);
+
+/// <summary>Delete several local tags.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Location">Where the operation runs.</param>
+/// <param name="Tags">The tags.</param>
+public sealed record DeleteTagsEffect(TabId TabId, RepositoryLocation Location, ImmutableArray<TagDeletion> Tags)
+    : TagEffect(TabId, Location), IBulkEffect;
+
+/// <summary>Push several tags to a remote.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Location">Where the operation runs.</param>
+/// <param name="Remote">The remote.</param>
+/// <param name="Names">The tags.</param>
+public sealed record PushTagsEffect(
+    TabId TabId,
+    RepositoryLocation Location,
+    string Remote,
+    ImmutableArray<string> Names) : TagEffect(TabId, Location), IBulkEffect;
+
+/// <summary>Delete several tags on a remote; the local tags stay.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Location">Where the operation runs.</param>
+/// <param name="Remote">The remote.</param>
+/// <param name="Names">The tags.</param>
+public sealed record DeleteTagsOnRemoteEffect(
+    TabId TabId,
+    RepositoryLocation Location,
+    string Remote,
+    ImmutableArray<string> Names) : TagEffect(TabId, Location), IBulkEffect;

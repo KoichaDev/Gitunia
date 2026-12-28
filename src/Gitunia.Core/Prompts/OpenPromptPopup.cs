@@ -65,6 +65,14 @@ public static class OpenPromptPopup
     private static PromptPopup ListPopup(OpenPrompt prompt, PromptPicker picker)
     {
         var window = picker.Rows();
+        List<PromptHint> marking = [];
+        List<int>? marked = null;
+        if (prompt.CanMark)
+        {
+            marking.Add(new PromptHint("Tab", HintVerb.Mark, [ActionIds.MarkToggle]));
+            marked = [.. Enumerable.Range(0, picker.Candidates.Length)
+                .Where(index => prompt.Marked.Contains(picker.Candidates[index].Value))];
+        }
 
         return new PromptPopup(
             prompt.Title,
@@ -86,10 +94,14 @@ public static class OpenPromptPopup
                         ActionIds.ListUp,
                         ActionIds.ListDown,
                     ]),
+                .. marking,
                 new("Esc", HintVerb.Cancel, [ActionIds.Cancel]),
             ],
             Highlight: window.Highlight,
             Position: window.Position,
-            EmptyText: window.EmptyText);
+            EmptyText: window.EmptyText)
+        {
+            MarkedRows = marked,
+        };
     }
 }

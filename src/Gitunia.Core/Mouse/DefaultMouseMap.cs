@@ -225,6 +225,7 @@ public static class DefaultMouseMap
         [DefaultKeymap.GraphView] = DefaultKeymap.ListsView,
         [DefaultKeymap.DetailView] = DefaultKeymap.ListsView,
         [DefaultKeymap.DetailChangesView] = DefaultKeymap.DetailView,
+        [DefaultKeymap.MarkListView] = DefaultKeymap.FilterListView,
         [DefaultKeymap.DetailFilesView] = DefaultKeymap.DetailView,
         [DefaultKeymap.SidebarView] = DefaultKeymap.ListsView,
         [DefaultKeymap.DiffView] = DefaultKeymap.ListsView,

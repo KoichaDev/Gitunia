@@ -67,7 +67,10 @@ public static partial class AppReducer
                 tab.Location,
                 tab.Stashes,
                 tab.View.FocusedPane,
-                IsBusy(tab, RunningOperationKind.Stash))));
+                IsBusy(tab, RunningOperationKind.Stash))
+            {
+                Marks = tab.Marks,
+            }));
 
     private static AppUpdate ReduceTag(AppState state, TagCommand command) =>
         ReduceInTab(state, command.TabId, command, static (s, tab, c) => TagReducer.Reduce(
@@ -77,7 +80,10 @@ public static partial class AppReducer
                 tab.Location,
                 tab.Refs,
                 s.Workspace.ActiveTabId == tab.Id,
-                IsBusy(tab, RunningOperationKind.Tags))));
+                IsBusy(tab, RunningOperationKind.Tags))
+            {
+                Marks = tab.Marks,
+            }));
 
     private static AppUpdate ReduceSync(AppState state, RepositoryState tab, SyncCommand command)
     {
@@ -93,7 +99,10 @@ public static partial class AppReducer
             busy,
             other,
             overlay,
-            tab.Sync);
+            tab.Sync)
+        {
+            Marks = tab.Marks,
+        };
         var update = SyncReducer.Reduce(command, context);
         var running = tab.Running.Apply(tab.Id, command, update.Effects);
         if (Equals(running, tab.Running) && Equals(update.State, tab.Sync))
@@ -115,7 +124,10 @@ public static partial class AppReducer
     private static AppUpdate ReduceBranch(AppState state, RepositoryState tab, BranchCommand command)
     {
         var busy = IsBusy(tab, RunningOperationKind.Branches);
-        var context = new BranchContext(tab.Id, tab.Location, tab.Refs, tab.Operation, busy);
+        var context = new BranchContext(tab.Id, tab.Location, tab.Refs, tab.Operation, busy)
+        {
+            Marks = tab.Marks,
+        };
         var effects = BranchReducer.Reduce(command, context);
         var next = ApplyRunning(state, tab, command, effects);
         if (command is BranchOperationSucceeded { Follow: { } follow } && ObjectId.TryParse(follow, out var commit))

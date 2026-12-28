@@ -20,6 +20,9 @@ public sealed class PromptInputHandler(Dispatcher host) : IActionHandler, ITextK
     /// <inheritdoc />
     public bool HasFilterList => host.State.Shell.Prompt is { Picker: not null, KeyChoices: null };
 
+    /// <inheritdoc />
+    public bool CanMark => host.State.Shell.Prompt is { CanMark: true };
+
     public PromptLine StatusLine => PromptLine.Empty;
 
     public PromptPopup? Popup => host.State.Shell.Prompt is { } prompt ? OpenPromptPopup.Of(prompt) : null;
@@ -44,6 +47,10 @@ public sealed class PromptInputHandler(Dispatcher host) : IActionHandler, ITextK
             // The wheel and the move hint of the popup; a prompt without candidates takes it and does nothing.
             var step = count ?? 1;
             host.Dispatch(new PromptMovedCommand(action == ActionIds.ListDown ? step : -step));
+        }
+        else if (action == ActionIds.MarkToggle)
+        {
+            host.Dispatch(new PromptMarkCommand());
         }
         else if (action == ActionIds.FilterNext && HasFilterList)
         {

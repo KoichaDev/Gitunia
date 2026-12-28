@@ -14,6 +14,7 @@ using Gitunia.Core.ExternalTools;
 using Gitunia.Core.Input;
 using Gitunia.Core.IssueLinks;
 using Gitunia.Core.Jump;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Pick;
@@ -53,7 +54,7 @@ public static partial class AppReducer
         var settled = DiffPaneReducer.Settle(CommitSettle.Settle(update.State));
 
         // Settling may move the focus too, so the range is checked last.
-        var ranged = VisualReducer.EndIfFocusMoved(settled.State);
+        var ranged = SettleMarks(VisualReducer.EndIfFocusMoved(settled.State), update);
         if (settled.Effects.IsEmpty && ReferenceEquals(ranged, update.State))
         {
             return update;
@@ -65,6 +66,7 @@ public static partial class AppReducer
     private static AppUpdate ReduceCommand(AppState state, AppCommand command) => command switch
     {
         BranchCommand branch => InTab(state, branch.TabId, branch, ReduceBranch),
+        BulkFinished bulk => InTab(state, bulk.TabId, bulk, ReduceBulk),
         CommitCommand commit => InTab(state, commit.TabId, commit, ReduceCommit),
         CommitDraftMoveRequested move => ReduceCommitDraftMove(state, move),
         CompareCommand compare => InTab(state, compare.TabId, compare, ReduceCompare),

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Refs.Models;
 using Gitunia.Git.Repositories.Models;
@@ -22,4 +23,8 @@ public sealed record SyncContext(
     bool IsBusy,
     bool IsOtherBusy,
     bool IsOverlayOpen,
-    SyncState? State);
+    SyncState? State)
+{
+    /// <summary>The rows marked in the tab.</summary>
+    public MarkSet Marks { get; init; } = MarkSet.None;
+}

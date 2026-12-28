@@ -229,6 +229,7 @@ internal static class ActionLevels
             ["settings.toggle"] = CommandLevel.Everyday,
             ["sidebar.activate"] = CommandLevel.Everyday,
             ["sidebar.collapse"] = CommandLevel.Everyday,
+            ["mark.toggle"] = CommandLevel.Everyday,
             ["sidebar.copy"] = CommandLevel.Everyday,
             ["sidebar.expand"] = CommandLevel.Everyday,
             ["sidebar.filter"] = CommandLevel.Everyday,

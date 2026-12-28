@@ -4,6 +4,7 @@ using Gitunia.Core.Lists;
 using Gitunia.Core.Mouse;
 using Gitunia.Core.Overlays;
 using Gitunia.Tui.Rendering.Graph;
+using Gitunia.Tui.Rendering.Sidebar;
 using Gitunia.Tui.Rendering.Styling;
 
 namespace Gitunia.Tui.Rendering.Overlays;
@@ -24,8 +25,9 @@ public static class PromptPopupFrameBuilder
     /// <summary>The popup for a screen, or null when it does not fit.</summary>
     public static OverlayFrame? Build(PromptPopup prompt, int screenWidth, int screenHeight, GraphGlyphSet glyphs)
     {
+        var details = Marked(prompt, glyphs);
         var widest = prompt.Lines
-            .Concat(prompt.Details)
+            .Concat(details)
             .Append(prompt.Hint)
             .Append(prompt.Warning ?? string.Empty)
             .Append(prompt.EmptyText ?? string.Empty)
@@ -60,7 +62,7 @@ public static class PromptPopupFrameBuilder
 
         var fixedLines = lines.Count + FooterLines;
         var rowRoom = screenHeight - ScreenMargin - fixedLines;
-        var window = FitRows(prompt.Details, prompt.Highlight, rowRoom) with { EmptyText = prompt.EmptyText };
+        var window = FitRows(details, prompt.Highlight, rowRoom) with { EmptyText = prompt.EmptyText };
         var targets = new List<FrameTarget>();
         var rowLines = FilterListFrame.Rows(window, width, glyphs).ToList();
         for (var index = 0; index < rowLines.Count; index++)
@@ -89,6 +91,19 @@ public static class PromptPopupFrameBuilder
         {
             ListsKeys = true,
         };
+    }
+
+    // A list that allows marking gives every row the column of the mark, so the names stay in line.
+    private static IReadOnlyList<string> Marked(PromptPopup prompt, GraphGlyphSet glyphs)
+    {
+        if (prompt.MarkedRows is not { } marked)
+        {
+            return prompt.Details;
+        }
+
+        var mark = SidebarGlyphs.For(glyphs).Mark;
+
+        return [.. prompt.Details.Select((row, index) => $"{(marked.Contains(index) ? mark : ' ')} {row}")];
     }
 
     // The answering keys. The key of a one-key prompt's option has no action of its own: a click on it answers like

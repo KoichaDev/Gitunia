@@ -173,6 +173,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>bq` | Normal | `merge.branch-squash` | Squash-merge the selection (stages changes) |
 | `<space>bp` | Normal | `pick.cherry-pick` | Cherry-pick the selection onto the current branch |
 | `<space>bv` | Normal | `pick.revert` | Revert the selection with new commits |
+| `Tab` | Normal | `mark.toggle` | Mark or unmark the row (Esc clears the marks) |
 | `l` `Right` | Normal | `sidebar.expand` | Expand the sidebar entry |
 | `Enter` | Normal | `sidebar.activate` | Activate the sidebar entry |
 | `h` `Left` | Normal | `sidebar.collapse` | Collapse the sidebar entry |
@@ -574,6 +575,12 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `l` `Right` | Normal | `conflict-editor.scroll-right` | Conflict editor: scroll the base, ours and theirs panes sideways to the right |
 | `0` | Normal | `conflict-editor.scroll-home` | Conflict editor: scroll the base, ours and theirs panes back to their first column |
 | `yy` | Normal | `conflict-editor.yank-line` | Conflict editor: copy the line under the cursor (also kept for p and P) |
+
+## MarkList
+
+| Keys | Modes | Action | What |
+|---|---|---|---|
+| `Tab` | Insert | `mark.toggle` | Mark or unmark the row (Esc clears the marks) |
 
 ## Settings
 

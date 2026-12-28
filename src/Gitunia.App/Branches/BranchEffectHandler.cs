@@ -1,4 +1,7 @@
+using System.Collections.Immutable;
+using Gitunia.Core;
 using Gitunia.Core.Branches;
+using Gitunia.Core.Running;
 using Gitunia.Core.Status;
 using Gitunia.Core.Text;
 using Gitunia.Git.Branches;
@@ -18,7 +21,7 @@ public sealed class BranchEffectHandler(IBranchWriter writer, IDispatcher dispat
     /// <summary>Starts the effect and returns at once; the result arrives through the dispatcher.</summary>
     public void Handle(BranchEffect effect, CancellationToken cancellationToken)
     {
-        EffectWork.Start(
+        EffectWork.Start<AppCommand>(
             dispatcher,
             token => WorkAsync(effect, token),
             () => new BranchOperationCancelled(effect.TabId),
@@ -29,10 +32,11 @@ public sealed class BranchEffectHandler(IBranchWriter writer, IDispatcher dispat
             cancellationToken);
     }
 
-    private Task<BranchCommand> WorkAsync(BranchEffect effect, CancellationToken token) => effect switch
+    private Task<AppCommand> WorkAsync(BranchEffect effect, CancellationToken token) => effect switch
     {
         CreateBranchEffect create => CreateAsync(create, token),
         DeleteBranchEffect delete => DeleteAsync(delete, token),
+        DeleteBranchesEffect delete => DeleteManyAsync(delete, token),
         FastForwardBranchEffect fastForward => FastForwardAsync(fastForward, token),
         RenameBranchEffect rename => RenameAsync(rename, token),
         SetUpstreamEffect set => SetUpstreamAsync(set, token),
@@ -41,7 +45,7 @@ public sealed class BranchEffectHandler(IBranchWriter writer, IDispatcher dispat
         _ => throw new UnhandledEffectException(effect),
     };
 
-    private async Task<BranchCommand> CreateAsync(CreateBranchEffect effect, CancellationToken token)
+    private async Task<AppCommand> CreateAsync(CreateBranchEffect effect, CancellationToken token)
     {
         await EnsureValidAsync(effect, effect.Name, token).ConfigureAwait(false);
         await writer.CreateAsync(effect.Location, effect.Name, effect.StartPoint, effect.Checkout, token)
@@ -51,7 +55,7 @@ public sealed class BranchEffectHandler(IBranchWriter writer, IDispatcher dispat
         return Done(effect, $"Created branch {effect.Name} at {effect.Label}{suffix}");
     }
 
-    private async Task<BranchCommand> RenameAsync(RenameBranchEffect effect, CancellationToken token)
+    private async Task<AppCommand> RenameAsync(RenameBranchEffect effect, CancellationToken token)
     {
         await EnsureValidAsync(effect, effect.Name, token).ConfigureAwait(false);
         await writer.RenameAsync(effect.Location, effect.From, effect.Name, token).ConfigureAwait(false);
@@ -59,7 +63,7 @@ public sealed class BranchEffectHandler(IBranchWriter writer, IDispatcher dispat
         return Done(effect, $"Renamed {effect.From} to {effect.Name}");
     }
 
-    private async Task<BranchCommand> SwitchAsync(SwitchBranchEffect effect, CancellationToken token)
+    private async Task<AppCommand> SwitchAsync(SwitchBranchEffect effect, CancellationToken token)
     {
         var target = effect.Target;
         switch (effect.TargetKind)
@@ -82,7 +86,7 @@ public sealed class BranchEffectHandler(IBranchWriter writer, IDispatcher dispat
 
     // Without force, a branch with commits that neither HEAD nor its upstream reach is left alone and the user is
     // asked.
-    private async Task<BranchCommand> DeleteAsync(DeleteBranchEffect effect, CancellationToken token)
+    private async Task<AppCommand> DeleteAsync(DeleteBranchEffect effect, CancellationToken token)
     {
         if (!effect.Force)
         {
@@ -100,7 +104,40 @@ public sealed class BranchEffectHandler(IBranchWriter writer, IDispatcher dispat
         return Done(effect, text, UndoNotes.Restore($"git branch {effect.Name} {effect.CommitHash}"));
     }
 
-    private async Task<BranchCommand> SetUpstreamAsync(SetUpstreamEffect effect, CancellationToken token)
+    // Without force the unmerged branches are left and asked about together.
+    private async Task<AppCommand> DeleteManyAsync(DeleteBranchesEffect effect, CancellationToken token)
+    {
+        var run = new BulkRun();
+        var unmerged = ImmutableArray.CreateBuilder<BranchDeletion>();
+        foreach (var branch in effect.Branches)
+        {
+            try
+            {
+                if (!effect.Force
+                    && !await writer.IsMergedAsync(effect.Location, branch.Name, branch.UpstreamFullName, token)
+                        .ConfigureAwait(false))
+                {
+                    unmerged.Add(branch);
+                    continue;
+                }
+
+                await writer.DeleteAsync(effect.Location, branch.Name, effect.Force, token).ConfigureAwait(false);
+                run.Done(branch.Name, $"git branch {branch.Name} {branch.CommitHash}");
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                run.Failed(branch.Name, exception);
+            }
+        }
+
+        var finished = run.Finished(effect.TabId, RunningOperationKind.Branches, "Deleted", "branch", "branches");
+
+        return unmerged.Count == 0
+            ? finished
+            : finished with { Then = new BranchesNeedForce(effect.TabId, unmerged.ToImmutable()) };
+    }
+
+    private async Task<AppCommand> SetUpstreamAsync(SetUpstreamEffect effect, CancellationToken token)
     {
         var upstream = $"{GitRefPrefixes.Remotes}{effect.Upstream}";
         await writer.SetUpstreamAsync(effect.Location, effect.Name, upstream, token).ConfigureAwait(false);
@@ -108,7 +145,7 @@ public sealed class BranchEffectHandler(IBranchWriter writer, IDispatcher dispat
         return Done(effect, $"{effect.Name} now tracks {effect.Upstream}");
     }
 
-    private async Task<BranchCommand> UnsetUpstreamAsync(UnsetUpstreamEffect effect, CancellationToken token)
+    private async Task<AppCommand> UnsetUpstreamAsync(UnsetUpstreamEffect effect, CancellationToken token)
     {
         await writer.UnsetUpstreamAsync(effect.Location, effect.Name, token).ConfigureAwait(false);
         var restore = $"git branch --set-upstream-to={effect.Upstream} {effect.Name}";
@@ -116,7 +153,7 @@ public sealed class BranchEffectHandler(IBranchWriter writer, IDispatcher dispat
         return Done(effect, $"{effect.Name} no longer tracks {effect.Upstream}", UndoNotes.Restore(restore));
     }
 
-    private async Task<BranchCommand> FastForwardAsync(FastForwardBranchEffect effect, CancellationToken token)
+    private async Task<AppCommand> FastForwardAsync(FastForwardBranchEffect effect, CancellationToken token)
     {
         await writer.FastForwardAsync(effect.Location, effect.Name, effect.UpstreamFullName, token)
             .ConfigureAwait(false);
@@ -140,7 +177,7 @@ public sealed class BranchEffectHandler(IBranchWriter writer, IDispatcher dispat
     private static string FailureOf(BranchEffect effect) => effect switch
     {
         CreateBranchEffect => "Could not create the branch",
-        DeleteBranchEffect => "Could not delete",
+        DeleteBranchEffect or DeleteBranchesEffect => "Could not delete",
         FastForwardBranchEffect => "Could not fast-forward",
         RenameBranchEffect => "Could not rename the branch",
         SetUpstreamEffect => "Could not set the upstream",

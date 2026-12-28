@@ -77,6 +77,11 @@ public static class ChromeBuilder
                 .Append(" ", SegmentRole.Status);
         }
 
+        if (model.MarkedText.Length > 0 && model.Picker is null)
+        {
+            builder.Append($"{model.MarkedText} ", SegmentRole.StatusProgress);
+        }
+
         if (model.SearchLine is { } search)
         {
             AppendSearch(builder, search);

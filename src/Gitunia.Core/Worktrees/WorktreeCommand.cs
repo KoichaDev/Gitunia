@@ -140,3 +140,15 @@ public sealed record WorktreeStatusesRead(
     TabId TabId,
     RepositoryLocation Location,
     ImmutableDictionary<string, WorktreeStatus> Statuses) : WorktreeCommand(TabId);
+
+/// <summary><c>y</c> in a remove confirm of several worktrees.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Paths">The worktrees.</param>
+/// <param name="Force">True when the answer was about their uncommitted changes.</param>
+public sealed record WorktreesRemoveConfirmed(TabId TabId, ImmutableArray<string> Paths, bool Force)
+    : WorktreeCommand(TabId);
+
+/// <summary>Some worktrees of a removal hold uncommitted changes: ask a second time.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Paths">The worktrees left.</param>
+public sealed record WorktreesNeedForce(TabId TabId, ImmutableArray<string> Paths) : WorktreeCommand(TabId);

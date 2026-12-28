@@ -177,6 +177,9 @@ public class RunningOperationsTests
                         new ListTagRemotesEffect(Tab, location, "v1", false),
                         new PushTagEffect(Tab, location, "origin", "v1"),
                         new DeleteTagOnRemoteEffect(Tab, location, "origin", "v1"),
+                        new DeleteTagsEffect(Tab, location, []),
+                        new PushTagsEffect(Tab, location, "origin", []),
+                        new DeleteTagsOnRemoteEffect(Tab, location, "origin", []),
                     ]);
             case RunningOperationKind.Remotes:
                 return new EffectSet(
@@ -200,6 +203,7 @@ public class RunningOperationsTests
                         new PushStashEffect(Tab, location, "m", false),
                         new ApplyStashEffect(Tab, location, entry, false),
                         new DropStashEffect(Tab, location, entry),
+                        new DropStashesEffect(Tab, location, []),
                         new CheckStashRestoreEffect(Tab, location, target),
                         new RestoreStashFileEffect(Tab, location, target),
                     ]);
@@ -225,6 +229,9 @@ public class RunningOperationsTests
                         new LockWorktreeEffect(Tab, location, "p", string.Empty),
                         new UnlockWorktreeEffect(Tab, location, "p"),
                         new PruneWorktreesEffect(Tab, location),
+                        new RemoveWorktreesEffect(Tab, location, [], false),
+                        new LockWorktreesEffect(Tab, location, [], string.Empty),
+                        new UnlockWorktreesEffect(Tab, location, []),
                     ]);
             case RunningOperationKind.Pick:
                 return new EffectSet(

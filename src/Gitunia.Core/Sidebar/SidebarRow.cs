@@ -21,6 +21,7 @@ namespace Gitunia.Core.Sidebar;
 /// <param name="Depth">Folder nesting of an entry (0 at the top of its section); -1 for a section header.</param>
 /// <param name="Key">For a folder, its key in <see cref="SidebarState.OpenedFolders"/>.</param>
 /// <param name="ShortName">For a branch below a folder, the name after the folder (<c>x</c> of <c>a/x</c>).</param>
+/// <param name="IsMarked">The row is marked for a bulk action.</param>
 /// <param name="IsUpstreamGone">For a local branch, its upstream no longer exists (a candidate for pruning).</param>
 public sealed record SidebarRow(
     SidebarRowKind Kind,
@@ -38,7 +39,8 @@ public sealed record SidebarRow(
     bool IsUpstreamGone = false,
     int Depth = 0,
     string? Key = null,
-    string? ShortName = null)
+    string? ShortName = null,
+    bool IsMarked = false)
 {
     /// <summary>The <see cref="Depth"/> of a section header: one level above the top-level entries.</summary>
     public const int SectionDepth = -1;

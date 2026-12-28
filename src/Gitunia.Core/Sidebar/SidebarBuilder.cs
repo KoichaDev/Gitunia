@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Gitunia.Core.Filtering;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Git.Refs;
 using Gitunia.Git.Refs.Models;
@@ -21,7 +22,7 @@ public static class SidebarBuilder
         var rows = ImmutableArray.CreateBuilder<SidebarRow>();
         foreach (var section in Enum.GetValues<SidebarSection>())
         {
-            var entries = Entries(tab, section).Where(entry => Matches(entry, state.FilterText)).ToList();
+            var entries = EntriesOf(tab, section).ToList();
             if (state.HasFilter && entries.Count == 0)
             {
                 continue;
@@ -49,6 +50,16 @@ public static class SidebarBuilder
         }
 
         return rows.ToImmutable();
+    }
+
+    /// <summary>The entries of a section that the name filter keeps, folded or not.</summary>
+    public static IEnumerable<SidebarRow> EntriesOf(RepositoryState tab, SidebarSection section)
+    {
+        var kind = SidebarMarks.KindOf(section);
+
+        return Entries(tab, section)
+            .Where(entry => Matches(entry, tab.Sidebar.FilterText))
+            .Select(entry => tab.Marks.Contains(kind, SidebarMarks.KeyOf(entry)!) ? entry with { IsMarked = true } : entry);
     }
 
     /// <summary>The cursor kept inside the rows (0 for an empty list).</summary>

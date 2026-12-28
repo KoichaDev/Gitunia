@@ -35,4 +35,8 @@ public sealed record PromptRequest(
     bool ListOnly = false,
     ImmutableArray<PromptKeyChoice>? KeyChoices = null,
     string? CancelLabel = null,
-    string? Warning = null);
+    string? Warning = null)
+{
+    /// <summary>The rows of a <see cref="ListOnly"/> picker can be marked with <c>Tab</c>.</summary>
+    public bool CanMark { get; init; }
+}

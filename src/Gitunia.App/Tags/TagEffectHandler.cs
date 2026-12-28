@@ -1,3 +1,5 @@
+using Gitunia.Core;
+using Gitunia.Core.Running;
 using Gitunia.Core.Status;
 using Gitunia.Core.Tags;
 using Gitunia.Core.Text;
@@ -30,6 +32,15 @@ public sealed class TagEffectHandler(ITagWriter writer, IDispatcher dispatcher, 
             case DeleteTagEffect delete:
                 Start(effect, token => DeleteAsync(delete, token), cancellationToken);
                 break;
+            case DeleteTagsEffect deleteMany:
+                Start(effect, token => DeleteManyAsync(deleteMany, token), cancellationToken);
+                break;
+            case DeleteTagsOnRemoteEffect deleteManyOnRemote:
+                Start(effect, token => DeleteManyOnRemoteAsync(deleteManyOnRemote, token), cancellationToken);
+                break;
+            case PushTagsEffect pushMany:
+                Start(effect, token => PushManyAsync(pushMany, token), cancellationToken);
+                break;
             case DeleteTagOnRemoteEffect deleteOnRemote:
                 Start(effect, token => DeleteOnRemoteAsync(deleteOnRemote, token), cancellationToken);
                 break;
@@ -44,8 +55,8 @@ public sealed class TagEffectHandler(ITagWriter writer, IDispatcher dispatcher, 
         }
     }
 
-    private void Start(TagEffect effect, Func<CancellationToken, Task<TagCommand>> work, CancellationToken token) =>
-        EffectWork.Start(
+    private void Start(TagEffect effect, Func<CancellationToken, Task<AppCommand>> work, CancellationToken token) =>
+        EffectWork.Start<AppCommand>(
             dispatcher,
             work,
             () => new TagOperationCancelled(effect.TabId),
@@ -53,7 +64,7 @@ public sealed class TagEffectHandler(ITagWriter writer, IDispatcher dispatcher, 
             tasks,
             token);
 
-    private async Task<TagCommand> CreateAsync(CreateTagEffect effect, CancellationToken token)
+    private async Task<AppCommand> CreateAsync(CreateTagEffect effect, CancellationToken token)
     {
         if (!await writer.IsValidNameAsync(effect.Location, effect.Name, token).ConfigureAwait(false))
         {
@@ -66,7 +77,7 @@ public sealed class TagEffectHandler(ITagWriter writer, IDispatcher dispatcher, 
         return new TagOperationSucceeded(effect.TabId, $"Created {kind} {effect.Name} at {effect.Label}");
     }
 
-    private async Task<TagCommand> DeleteAsync(DeleteTagEffect effect, CancellationToken token)
+    private async Task<AppCommand> DeleteAsync(DeleteTagEffect effect, CancellationToken token)
     {
         await writer.DeleteAsync(effect.Location, effect.Name, token).ConfigureAwait(false);
         var text = $"Deleted tag {effect.Name} (was {ShortHash.Of(effect.ObjectHash)})";
@@ -74,19 +85,19 @@ public sealed class TagEffectHandler(ITagWriter writer, IDispatcher dispatcher, 
         return new TagOperationSucceeded(effect.TabId, text, restore);
     }
 
-    private async Task<TagCommand> ListRemotesAsync(ListTagRemotesEffect effect, CancellationToken token)
+    private async Task<AppCommand> ListRemotesAsync(ListTagRemotesEffect effect, CancellationToken token)
     {
         var remotes = await writer.ListRemotesAsync(effect.Location, token).ConfigureAwait(false);
         return new TagRemotesLoaded(effect.TabId, effect.Name, effect.Push, [.. remotes]);
     }
 
-    private async Task<TagCommand> PushAsync(PushTagEffect effect, CancellationToken token)
+    private async Task<AppCommand> PushAsync(PushTagEffect effect, CancellationToken token)
     {
         await writer.PushAsync(effect.Location, effect.Remote, effect.Name, token).ConfigureAwait(false);
         return new TagOperationSucceeded(effect.TabId, $"Pushed tag {effect.Name} to {effect.Remote}");
     }
 
-    private async Task<TagCommand> DeleteOnRemoteAsync(DeleteTagOnRemoteEffect effect, CancellationToken token)
+    private async Task<AppCommand> DeleteOnRemoteAsync(DeleteTagOnRemoteEffect effect, CancellationToken token)
     {
         await writer.DeleteOnRemoteAsync(effect.Location, effect.Remote, effect.Name, token).ConfigureAwait(false);
         var text = $"Deleted tag {effect.Name} on {effect.Remote}";
@@ -94,11 +105,76 @@ public sealed class TagEffectHandler(ITagWriter writer, IDispatcher dispatcher, 
         return new TagOperationSucceeded(effect.TabId, text, restore);
     }
 
+    private async Task<AppCommand> DeleteManyAsync(DeleteTagsEffect effect, CancellationToken token)
+    {
+        var run = new BulkRun();
+        foreach (var tag in effect.Tags)
+        {
+            try
+            {
+                await writer.DeleteAsync(effect.Location, tag.Name, token).ConfigureAwait(false);
+                run.Done(tag.Name, $"git tag {tag.Name} {tag.ObjectHash}");
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                run.Failed(tag.Name, exception);
+            }
+        }
+
+        return run.Finished(effect.TabId, RunningOperationKind.Tags, "Deleted", "tag", "tags");
+    }
+
+    private async Task<AppCommand> DeleteManyOnRemoteAsync(DeleteTagsOnRemoteEffect effect, CancellationToken token)
+    {
+        var run = new BulkRun();
+        foreach (var name in effect.Names)
+        {
+            try
+            {
+                await writer.DeleteOnRemoteAsync(effect.Location, effect.Remote, name, token).ConfigureAwait(false);
+                run.Done(name, $"git push {effect.Remote} refs/tags/{name}");
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                run.Failed(name, exception);
+            }
+        }
+
+        var verb = $"Deleted on {effect.Remote}:";
+
+        return run.Finished(effect.TabId, RunningOperationKind.Tags, verb, "tag", "tags");
+    }
+
+    private async Task<AppCommand> PushManyAsync(PushTagsEffect effect, CancellationToken token)
+    {
+        var run = new BulkRun();
+        foreach (var name in effect.Names)
+        {
+            try
+            {
+                await writer.PushAsync(effect.Location, effect.Remote, name, token).ConfigureAwait(false);
+                run.Done(name);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                run.Failed(name, exception);
+            }
+        }
+
+        var verb = $"Pushed to {effect.Remote}:";
+
+        return run.Finished(effect.TabId, RunningOperationKind.Tags, verb, "tag", "tags");
+    }
+
     private static TagCommand Failure(TagEffect effect, Exception exception)
     {
         var reason = FailureText.Reason(exception);
         return effect switch
         {
+            DeleteTagsEffect or DeleteTagsOnRemoteEffect or PushTagsEffect => new TagOperationFailed(
+                effect.TabId,
+                $"Could not finish the tags: {reason}",
+                null),
             CreateTagEffect => new TagOperationFailed(effect.TabId, $"Could not create the tag: {reason}", null),
             DeleteTagEffect => new TagOperationFailed(effect.TabId, $"Could not delete the tag: {reason}", null),
             ListTagRemotesEffect => new TagRemotesFailed(effect.TabId, $"Could not list the remotes: {reason}"),

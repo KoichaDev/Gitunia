@@ -62,6 +62,11 @@ public sealed class OverlayCover : IConflictCover, IOverlayCover
     /// <summary>The keymap view of the overlay that has the keys, or the focused pane's when none is open.</summary>
     public string ViewName()
     {
+        if (_filters.Any(filter => filter.CanMark))
+        {
+            return DefaultKeymap.MarkListView;
+        }
+
         if (_filters.Any(filter => filter.HasFilterList))
         {
             return DefaultKeymap.FilterListView;

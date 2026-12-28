@@ -47,16 +47,28 @@ public static class ShellReducer
 
     private static ShellUpdate Ask(ShellState state, ConfirmRequestedCommand request)
     {
-        if (!Fits(state, request.Prompt))
+        var prompt = Listed(state, request.Prompt);
+        if (!Fits(state, prompt))
         {
             return new ShellUpdate(state, [], request.Refusal);
         }
 
-        var dialog = new ConfirmDialog(request.Prompt, request.OnAccepted, state.ReturnMode);
+        var dialog = new ConfirmDialog(prompt, request.OnAccepted, state.ReturnMode);
         var replaced = state with { Confirm = dialog, Output = null, Overlay = OverlayKind.None };
         var opened = replaced.WithMode(KeyMode.Confirm);
 
         return new ShellUpdate(opened, []);
+    }
+
+    // A screen nobody measured yet (tests) gets every name.
+    private static ConfirmPrompt Listed(ShellState state, ConfirmPrompt prompt)
+    {
+        if (state.Screen is { } screen)
+        {
+            return ConfirmLayout.WithNames(prompt, screen.Width, screen.Height);
+        }
+
+        return ConfirmLayout.WithNames(prompt, int.MaxValue, int.MaxValue);
     }
 
     private static bool Fits(ShellState state, ConfirmPrompt prompt) =>

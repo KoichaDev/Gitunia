@@ -32,6 +32,9 @@ public sealed record PromptPopup(
     string? EmptyText = null,
     string? Warning = null)
 {
+    /// <summary>The rows of <see cref="Details"/> that are marked; null where rows cannot be marked.</summary>
+    public IReadOnlyList<int>? MarkedRows { get; init; }
+
     private static readonly PromptHint Cancel = new("Esc", HintVerb.Cancel, [ActionIds.Cancel]);
 
     private static readonly ImmutableArray<ActionId> Move =
@@ -109,5 +112,6 @@ public sealed record PromptPopup(
         && Warning == other.Warning
         && Hint == other.Hint
         && Lines.SequenceEqual(other.Lines)
-        && Details.SequenceEqual(other.Details);
+        && Details.SequenceEqual(other.Details)
+        && (MarkedRows ?? []).SequenceEqual(other.MarkedRows ?? []);
 }

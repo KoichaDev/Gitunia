@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Gitunia.Core.Running;
 using Gitunia.Core.Workspaces.Tabs;
 
@@ -150,3 +151,20 @@ public sealed record BranchDeleteNeedsForce(TabId TabId, string Name, string Com
 {
     RunningOperationKind IOperationResult.Kind => RunningOperationKind.Branches;
 }
+
+/// <summary>Several branches were marked in the delete list.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Names">The marked branches.</param>
+public sealed record BranchesDeleteChosen(TabId TabId, ImmutableArray<string> Names) : BranchCommand(TabId);
+
+/// <summary><c>y</c> in the confirm of a delete of several branches.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Branches">The branches.</param>
+/// <param name="Force">True when the answer was about their unmerged commits.</param>
+public sealed record BranchesDeleteConfirmed(TabId TabId, ImmutableArray<BranchDeletion> Branches, bool Force)
+    : BranchCommand(TabId);
+
+/// <summary>Some branches of a delete hold unmerged commits: ask a second time.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Branches">The branches left.</param>
+public sealed record BranchesNeedForce(TabId TabId, ImmutableArray<BranchDeletion> Branches) : BranchCommand(TabId);

@@ -1,3 +1,4 @@
+using Gitunia.Core.Marks;
 using Gitunia.Core.Conflicts;
 using Gitunia.Core.Graph;
 using Gitunia.Core.Keymap;
@@ -72,7 +73,8 @@ public static class ScreenModelFactory
             Picker: picker,
             HomeDirectory: homeDirectory,
             Banner: Banner(tab, session, selectedItem, keymap),
-            TruncatedTotal: session?.TruncatedTotal);
+            TruncatedTotal: session?.TruncatedTotal,
+            MarkedText: MarkTexts.Status(tab?.Marks ?? MarkSet.None));
 
         return screenModel;
     }

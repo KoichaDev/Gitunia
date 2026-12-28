@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Immutable;
 using System.Collections.Specialized;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Sidebar;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Git.Refs.Models;
@@ -32,6 +33,7 @@ public sealed class SidebarListSource(GraphGlyphSet glyphs) : IListDataSource
     private string? _lastPath;
     private ImmutableDictionary<string, WorktreeStatus>? _lastOverview;
     private StatusSnapshot? _lastOwnStatus;
+    private MarkSet? _lastMarks;
 
     public event NotifyCollectionChangedEventHandler? CollectionChanged;
 
@@ -62,6 +64,7 @@ public sealed class SidebarListSource(GraphGlyphSet glyphs) : IListDataSource
             && _lastFilter == state.FilterText
             && _lastOpened == state.OpenedFolders
             && _lastClosed == state.ClosedFolders
+            && ReferenceEquals(_lastMarks, tab.Marks)
             && ReferenceEquals(_lastOverview, tab.WorktreeStatuses)
             && ReferenceEquals(_lastOwnStatus, tab.WorkingTree?.Snapshot);
         if (unchanged)
@@ -70,6 +73,7 @@ public sealed class SidebarListSource(GraphGlyphSet glyphs) : IListDataSource
         }
 
         // The worktree rows show counts from the overview and from the tab's own status, so those rebuild the rows too.
+        _lastMarks = tab.Marks;
         _lastOverview = tab.WorktreeStatuses;
         _lastOwnStatus = tab.WorkingTree?.Snapshot;
         return Set(

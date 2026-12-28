@@ -1,4 +1,7 @@
+using Gitunia.Core;
+using Gitunia.Core.Running;
 using Gitunia.Core.Stash;
+using Gitunia.Core.Status;
 using Gitunia.Core.Text;
 using Gitunia.Git.Stash;
 
@@ -16,7 +19,7 @@ public sealed class StashEffectHandler(IStashWriter writer, IDispatcher dispatch
     /// <summary>Starts the effect and returns at once; the result arrives through the dispatcher.</summary>
     public void Handle(StashEffect effect, CancellationToken cancellationToken)
     {
-        EffectWork.Start(
+        EffectWork.Start<AppCommand>(
             dispatcher,
             token => PerformAsync(effect, token),
             () => new StashOperationCancelled(effect.TabId),
@@ -27,7 +30,7 @@ public sealed class StashEffectHandler(IStashWriter writer, IDispatcher dispatch
             cancellationToken);
     }
 
-    private async Task<StashCommand> PerformAsync(StashEffect effect, CancellationToken token)
+    private async Task<AppCommand> PerformAsync(StashEffect effect, CancellationToken token)
     {
         switch (effect)
         {
@@ -40,6 +43,8 @@ public sealed class StashEffectHandler(IStashWriter writer, IDispatcher dispatch
                 var state = await writer.CheckRestoreAsync(check.Location, check.Target.Entry, check.Target.File, token)
                     .ConfigureAwait(false);
                 return new StashRestoreChecked(effect.TabId, check.Target, state);
+            case DropStashesEffect dropMany:
+                return await DropManyAsync(dropMany, token).ConfigureAwait(false);
             case DropStashEffect drop:
                 var dropped = await writer.DropAsync(drop.Location, drop.Entry, token).ConfigureAwait(false);
                 return Success(effect, StashReports.Drop(dropped, drop.Entry));
@@ -57,6 +62,32 @@ public sealed class StashEffectHandler(IStashWriter writer, IDispatcher dispatch
         }
     }
 
+    // Each drop finds the stash by its commit, so the positions that move meanwhile do not matter.
+    private async Task<AppCommand> DropManyAsync(DropStashesEffect effect, CancellationToken token)
+    {
+        var run = new BulkRun();
+        foreach (var entry in effect.Entries)
+        {
+            try
+            {
+                var result = await writer.DropAsync(effect.Location, entry, token).ConfigureAwait(false);
+                var report = StashReports.Drop(result, entry);
+                if (report.Severity != StatusSeverity.Info)
+                {
+                    throw new InvalidOperationException(report.Text);
+                }
+
+                run.Done(entry.Name, StashReports.RestoreCommand(entry));
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                run.Failed(entry.Name, exception);
+            }
+        }
+
+        return run.Finished(effect.TabId, RunningOperationKind.Stash, "Dropped", "stash", "stashes");
+    }
+
     private static StashOperationSucceeded Success(StashEffect effect, StashReport report) =>
         new(effect.TabId, report.Text, report.Severity, report.Detail);
 
@@ -64,7 +95,7 @@ public sealed class StashEffectHandler(IStashWriter writer, IDispatcher dispatch
     {
         ApplyStashEffect apply => $"Could not {(apply.Pop ? "pop" : "apply")} the stash",
         CheckStashRestoreEffect check => $"Could not restore {check.Target.File.Change.Path}",
-        DropStashEffect => "Could not drop the stash",
+        DropStashEffect or DropStashesEffect => "Could not drop the stash",
         PushStashEffect => "Could not stash the stash",
         RestoreStashFileEffect restore => $"Could not restore {restore.Target.File.Change.Path}",
         _ => throw new UnhandledEffectException(effect),

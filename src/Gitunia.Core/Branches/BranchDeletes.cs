@@ -82,7 +82,10 @@ internal static class BranchDeletes
             new BranchDeleteAnswer(context.TabId),
             Choices: [.. names.Select(name => new PromptChoice(name, name))],
             Owner: context.TabId,
-            ListOnly: true);
+            ListOnly: true)
+        {
+            CanMark = true,
+        };
 
         return new ShowPromptEffect(request);
     }

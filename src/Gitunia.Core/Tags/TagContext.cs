@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Refs.Models;
 using Gitunia.Git.Repositories.Models;
@@ -16,4 +17,8 @@ public sealed record TagContext(
     RepositoryLocation Location,
     ImmutableArray<GitRef> Refs,
     bool IsActive,
-    bool IsBusy);
+    bool IsBusy)
+{
+    /// <summary>The rows marked in the tab.</summary>
+    public MarkSet Marks { get; init; } = MarkSet.None;
+}

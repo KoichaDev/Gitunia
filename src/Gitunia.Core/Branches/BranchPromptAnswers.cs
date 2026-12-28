@@ -40,7 +40,15 @@ public sealed record BranchCopyNameAnswer(TabId TabId) : IPromptResult
 /// <param name="TabId">The tab.</param>
 public sealed record BranchDeleteAnswer(TabId TabId) : IPromptResult
 {
-    public AppCommand Answered(PromptAnswer answer) => new BranchDeleteChosen(TabId, answer.Choice ?? string.Empty);
+    public AppCommand Answered(PromptAnswer answer)
+    {
+        if (!answer.Marked.IsEmpty)
+        {
+            return new BranchesDeleteChosen(TabId, answer.Marked);
+        }
+
+        return new BranchDeleteChosen(TabId, answer.Choice ?? string.Empty);
+    }
 }
 
 /// <summary>The result of the upstream picker.</summary>

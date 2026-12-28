@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Gitunia.Core.Effects;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Prompts;
 using Gitunia.Core.Sidebar;
 using Gitunia.Core.Status;
@@ -28,7 +29,9 @@ public static class WorktreeReducer
         WorktreeLocated located => WorktreeSwitches.Located(located, context),
         WorktreeLocateFailed failed => Failure(failed.Text),
         WorktreeLockReasonAccepted accepted => LockAccepted(accepted, context),
-        WorktreeLockRequested request => BeginLock(request.Target, context),
+        WorktreeLockRequested request => IsMarked(context)
+            ? WorktreeBulkActions.BeginLock(context)
+            : BeginLock(request.Target, context),
         WorktreeOpenRequested request => Open(request.Target, context),
         WorktreeOperationCancelled => new WorktreeUpdate([]),
         WorktreeOperationFailed failed => Failed(failed, context),
@@ -38,15 +41,23 @@ public static class WorktreeReducer
         WorktreePruneRequested => WorktreeRemoves.RequestPrune(context),
         WorktreeRemoveConfirmed confirmed => WorktreeRemoves.Run(confirmed.Path, false, context),
         WorktreeRemoveNeedsForce needsForce => WorktreeRemoves.AskForce(needsForce),
-        WorktreeRemoveRequested request => WorktreeRemoves.Request(request.Target, context),
+        WorktreeRemoveRequested request => IsMarked(context)
+            ? WorktreeBulkActions.AskRemove(context)
+            : WorktreeRemoves.Request(request.Target, context),
+        WorktreesNeedForce needsForce => WorktreeBulkActions.AskForce(needsForce),
+        WorktreesRemoveConfirmed confirmed => WorktreeBulkActions.Remove(confirmed, context),
         WorktreeStatusesRead read => WorktreeSwitches.StatusesRead(read, context),
         WorktreeSwitchRequested request => WorktreeSwitches.Begin(request.Target, context, true),
-        WorktreeUnlockRequested request => Unlock(request.Target, context),
+        WorktreeUnlockRequested request => IsMarked(context)
+            ? WorktreeBulkActions.Unlock(context)
+            : Unlock(request.Target, context),
         _ => throw new UnhandledCommandException(command),
     };
 
     /// <summary>A warning status, the way a refusal is told.</summary>
     internal static PostStatusEffect Warn(string text) => new(text, StatusSeverity.Warning);
+
+    private static bool IsMarked(WorktreeContext context) => !context.Tab.Marks.Of(MarkKind.Worktree).IsEmpty;
 
     private static ImmutableArray<AppEffect> BeginAdd(WorktreeTarget target, WorktreeContext context)
     {
@@ -185,6 +196,12 @@ public static class WorktreeReducer
 
     private static ImmutableArray<AppEffect> LockAccepted(WorktreeLockReasonAccepted accepted, WorktreeContext context)
     {
+        // No path: the reason was asked for the marked worktrees.
+        if (accepted.Path.Length == 0)
+        {
+            return WorktreeBulkActions.Lock(accepted.Reason.Trim(), context);
+        }
+
         if (context.IsBusy)
         {
             return [Warn($"{WorktreeTexts.BusyNotice}; {UiTexts.NothingWas("changed")}")];

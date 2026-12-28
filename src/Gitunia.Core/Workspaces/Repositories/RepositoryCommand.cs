@@ -1,4 +1,5 @@
 using Gitunia.Core.Graph;
+using Gitunia.Core.Marks;
 using System.Collections.Immutable;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Git;
@@ -94,3 +95,11 @@ public sealed record ToggleWorkingFolderCommand(WorkingTreeSection Section, stri
 /// <param name="Statuses">The status by worktree path; replaces the previous set.</param>
 public sealed record WorktreeStatusesLoadedCommand(ImmutableDictionary<string, WorktreeStatus> Statuses)
     : RepositoryCommand;
+
+/// <summary>Mark rows for a bulk action, or unmark them when all are marked.</summary>
+/// <param name="Kind">What the rows are.</param>
+/// <param name="Keys">The rows.</param>
+public sealed record ToggleMarksCommand(MarkKind Kind, ImmutableArray<string> Keys) : RepositoryCommand;
+
+/// <summary>Unmark every row.</summary>
+public sealed record ClearMarksCommand : RepositoryCommand;

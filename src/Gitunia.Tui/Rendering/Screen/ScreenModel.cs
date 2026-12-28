@@ -42,6 +42,7 @@ namespace Gitunia.Tui.Rendering.Screen;
 /// <param name="PickerBranches">The checked-out branch of each open tab by repository path, read from the tabs' state
 /// for the picker's branch column; null when the picker is closed.</param>
 /// <param name="Update">A newer release to tell about in the left part of the status bar (#1292); null for none.</param>
+/// <param name="MarkedText">How many rows are marked (<c>3 branches marked</c>), empty when none.</param>
 /// <param name="Hints">The key hints of the focused pane for the status bar; null uses the graph's.</param>
 public sealed record ScreenModel(
     string RepositoryName,
@@ -69,4 +70,5 @@ public sealed record ScreenModel(
     string SelectedName = "",
     PaneKind? RepeatPane = null,
     IReadOnlyDictionary<string, string>? PickerBranches = null,
-    UpdateNotice? Update = null);
+    UpdateNotice? Update = null,
+    string MarkedText = "");

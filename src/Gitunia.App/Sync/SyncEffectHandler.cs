@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using Gitunia.Core.Status;
+using Gitunia.Core;
+using Gitunia.Core.Running;
 using Gitunia.Core.Sync;
 using Gitunia.Core.Text;
 using Gitunia.Core.Workspaces.Tabs;
@@ -63,7 +65,7 @@ public sealed class SyncEffectHandler(
     }
 
     private Task RunAsync(SyncEffect effect, CancellationTokenSource linked) =>
-        EffectWork.RunAsync(
+        EffectWork.RunAsync<AppCommand>(
             token => PerformAsync(effect, token),
             () => new SyncCancelled(effect.TabId),
             exception => FailureAndReport(effect, exception),
@@ -71,7 +73,7 @@ public sealed class SyncEffectHandler(
             linked.Token);
 
     // The effect has ended: forget its token source, then post the result.
-    private void Finish(SyncEffect effect, CancellationTokenSource linked, SyncCommand result)
+    private void Finish(SyncEffect effect, CancellationTokenSource linked, AppCommand result)
     {
         _running.TryRemove(new KeyValuePair<TabId, CancellationTokenSource>(effect.TabId, linked));
         linked.Dispose();
@@ -97,7 +99,7 @@ public sealed class SyncEffectHandler(
         return failed;
     }
 
-    private async Task<SyncCommand> PerformAsync(SyncEffect effect, CancellationToken token)
+    private async Task<AppCommand> PerformAsync(SyncEffect effect, CancellationToken token)
     {
         var progress = new CommandProgress(dispatcher, effect.TabId);
         try
@@ -110,7 +112,7 @@ public sealed class SyncEffectHandler(
         }
     }
 
-    private async Task<SyncCommand> PerformAsync(SyncEffect effect, CommandProgress progress, CancellationToken token)
+    private async Task<AppCommand> PerformAsync(SyncEffect effect, CommandProgress progress, CancellationToken token)
     {
         switch (effect)
         {
@@ -134,6 +136,8 @@ public sealed class SyncEffectHandler(
                     effect.TabId,
                     $"Deleted {delete.Branch} on {delete.Remote} (was {ShortHash.Of(delete.CommitHash)})",
                     UndoNotes.Restore(restore));
+            case DeleteRemoteBranchesEffect deleteMany:
+                return await DeleteManyAsync(deleteMany, token).ConfigureAwait(false);
             case FetchEffect fetch:
                 var request = new FetchRequest(null, fetch.AllRemotes, true);
                 await writer.FetchAsync(fetch.Location, request, progress, token).ConfigureAwait(false);
@@ -146,7 +150,10 @@ public sealed class SyncEffectHandler(
                     list.Purpose,
                     list.Branch,
                     list.DirectName,
-                    [.. remotes.Select(remote => remote.Name)]);
+                    [.. remotes.Select(remote => remote.Name)])
+                {
+                    Marked = list.Marked,
+                };
             case PullEffect pull:
                 var outcome = await writer.PullAsync(pull.Location, progress, token).ConfigureAwait(false);
                 var pulled = outcome == PullOutcome.UpToDate ? "Already up to date" : "Pulled (fast-forward)";
@@ -157,6 +164,28 @@ public sealed class SyncEffectHandler(
             default:
                 throw new UnhandledEffectException(effect);
         }
+    }
+
+    private async Task<AppCommand> DeleteManyAsync(DeleteRemoteBranchesEffect effect, CancellationToken token)
+    {
+        var run = new BulkRun();
+        foreach (var target in effect.Branches)
+        {
+            var (remote, branch) = (target.Name.Remote, target.Name.Branch);
+            try
+            {
+                await writer.DeleteRemoteBranchAsync(effect.Location, remote, branch, target.CommitHash, token)
+                    .ConfigureAwait(false);
+                var restore = $"git push {remote} {target.CommitHash}:{GitRefPrefixes.Heads}{branch}";
+                run.Done($"{remote}/{branch}", restore);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                run.Failed($"{remote}/{branch}", exception);
+            }
+        }
+
+        return run.Finished(effect.TabId, RunningOperationKind.Sync, "Deleted on the remote:", "branch", "branches");
     }
 
     private static SyncFailed Failure(SyncEffect effect, Exception exception)

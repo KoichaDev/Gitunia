@@ -1,3 +1,5 @@
+using Gitunia.Core.Marks;
+using System.Collections.Immutable;
 using Gitunia.Core.Running;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Remotes.Models;
@@ -73,7 +75,11 @@ public sealed record ListSyncRemotesEffect(
     RepositoryLocation Location,
     SyncRemotesPurpose Purpose,
     string? Branch,
-    string? DirectName) : SyncEffect(TabId, Location);
+    string? DirectName) : SyncEffect(TabId, Location)
+{
+    /// <summary>The marked remote branches of a delete of several, empty otherwise.</summary>
+    public ImmutableArray<string> Marked { get; init; } = [];
+}
 
 /// <summary>Find out whether a local tip is in the history of the remote-tracking tip.</summary>
 /// <param name="TabId">The tab.</param>
@@ -94,3 +100,12 @@ public sealed record CheckBehindEffect(
 /// operation of its own.</summary>
 /// <param name="TabId">The tab.</param>
 public sealed record CancelSyncEffect(TabId TabId) : AppEffect;
+
+/// <summary>Delete several branches on their remotes, each guarded by a lease on the tip the user saw.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Location">Where the operation runs.</param>
+/// <param name="Branches">The branches.</param>
+public sealed record DeleteRemoteBranchesEffect(
+    TabId TabId,
+    RepositoryLocation Location,
+    ImmutableArray<RemoteBranchRef> Branches) : SyncEffect(TabId, Location), IBulkEffect;

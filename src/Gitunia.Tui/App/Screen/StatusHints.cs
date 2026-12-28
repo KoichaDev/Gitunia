@@ -175,6 +175,11 @@ public sealed class StatusHints(
             return HintSet.ForGraphComparing();
         }
 
+        if (view is { FocusedPane: PaneKind.Sidebar } && host.Workspace.ActiveTab is { Marks.IsEmpty: false })
+        {
+            return HintSet.ForSidebarMarked();
+        }
+
         var focused = view?.FocusedPane ?? PaneKind.Graph;
 
         return HintSet.For(

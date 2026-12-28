@@ -17,6 +17,9 @@ public static partial class HintSet
     /// <summary>The hints of the graph while a commit is marked for a comparison (#636).</summary>
     public static IReadOnlyList<KeyHint> ForGraphComparing() => GraphComparing;
 
+    /// <summary>The hints of the sidebar while rows are marked.</summary>
+    public static IReadOnlyList<KeyHint> ForSidebarMarked() => SidebarMarked;
+
     public static IReadOnlyList<KeyHint> For(PaneKind pane) => pane switch
     {
         PaneKind.Sidebar => Sidebar,

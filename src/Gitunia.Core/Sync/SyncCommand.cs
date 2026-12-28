@@ -116,6 +116,9 @@ public sealed record SyncRemotesListed(
     string? DirectName,
     ImmutableArray<string> Remotes) : SyncCommand(TabId), IOperationResult
 {
+    /// <summary>The marked remote branches of a delete of several, empty otherwise.</summary>
+    public ImmutableArray<string> Marked { get; init; } = [];
+
     RunningOperationKind IOperationResult.Kind => RunningOperationKind.Sync;
 }
 
@@ -145,3 +148,9 @@ public sealed record SyncListFailed(TabId TabId, string Text) : SyncCommand(TabI
 {
     RunningOperationKind IOperationResult.Kind => RunningOperationKind.Sync;
 }
+
+/// <summary><c>y</c> in the confirm of a delete of several remote branches.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Branches">The branches.</param>
+public sealed record SyncDeleteManyConfirmed(TabId TabId, ImmutableArray<RemoteBranchRef> Branches)
+    : SyncCommand(TabId);

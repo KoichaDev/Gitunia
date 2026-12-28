@@ -26,6 +26,7 @@ public static class PromptReducer
     {
         PromptAcceptedCommand => Accept(state),
         PromptCancelledCommand => Cancel(state),
+        PromptMarkCommand => Mark(state),
         PromptChoiceSelectedCommand selected => ChoiceSelected(state, selected.Index),
         PromptKeyPressedCommand pressed => KeyPressed(state, pressed.Key),
         PromptMovedCommand moved => Moved(state, moved.Step),
@@ -59,7 +60,10 @@ public static class PromptReducer
             request.ListOnly,
             request.KeyChoices,
             request.CancelLabel,
-            request.Warning);
+            request.Warning)
+        {
+            CanMark = request.CanMark,
+        };
         var opened = (state with { Prompt = prompt, Confirm = null, Output = null }).WithMode(KeyMode.Insert);
 
         return new ShellUpdate(opened, []);
@@ -104,6 +108,21 @@ public static class PromptReducer
         }
 
         return Replace(state, prompt with { Picker = picker.Moved(step) });
+    }
+
+    private static ShellUpdate Mark(ShellState state)
+    {
+        if (state.Prompt is not { CanMark: true, Picker: { } picker } prompt
+            || !picker.TryGetSelected(out var selected))
+        {
+            return new ShellUpdate(state, []);
+        }
+
+        var marked = prompt.Marked.Contains(selected.Value)
+            ? prompt.Marked.Remove(selected.Value)
+            : prompt.Marked.Add(selected.Value);
+
+        return Replace(state, prompt with { Marked = marked, Picker = picker.Moved(1) });
     }
 
     private static ShellUpdate ChoiceSelected(ShellState state, int index)
@@ -203,7 +222,7 @@ public static class PromptReducer
             choice = selected.Value;
         }
 
-        var answer = new PromptAnswer(prompt.Text, choice);
+        var answer = new PromptAnswer(prompt.Text, choice) { Marked = prompt.Marked };
         var closed = Close(state, prompt) with { AnsweredPrompt = prompt.Picker is null ? prompt : null };
 
         return new ShellUpdate(closed, [], prompt.OnAccepted.Answered(answer));

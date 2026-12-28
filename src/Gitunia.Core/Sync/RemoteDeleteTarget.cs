@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Sidebar;
 using Gitunia.Git.Refs.Models;
 
@@ -30,6 +31,20 @@ public static class RemoteDeleteTarget
                     && reference.CommitHash == hash)
                 .Select(reference => reference.Name),
         ];
+    }
+
+    /// <summary>
+    /// True when the branch delete key means remote branches: marked rows decide, else the cursor
+    /// (<see cref="IsRemoteOnly"/>).
+    /// </summary>
+    public static bool IsMeant(MarkSet marks, ImmutableArray<GitRef> refs, SyncTarget chosen)
+    {
+        if (!marks.Of(MarkKind.LocalBranch).IsEmpty)
+        {
+            return false;
+        }
+
+        return !marks.Of(MarkKind.RemoteBranch).IsEmpty || IsRemoteOnly(refs, chosen);
     }
 
     /// <summary>

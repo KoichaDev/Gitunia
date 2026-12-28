@@ -44,6 +44,7 @@ public static class SyncReducer
         SyncCancelRequested => Cancel(context),
         SyncDeleteBranchChosen chosen => Keep(context, SyncRemoteDelete.BranchChosen(chosen, context)),
         SyncDeleteConfirmed confirmed => Keep(context, SyncRemoteDelete.Confirmed(confirmed, context)),
+        SyncDeleteManyConfirmed confirmed => Keep(context, SyncBulkDeletes.Confirmed(confirmed, context)),
         SyncDeleteRemoteChosen chosen => Keep(context, SyncRemoteDelete.RemoteChosen(chosen, context)),
         SyncDeleteRequested request => Keep(context, SyncRemoteDelete.Requested(request, context)),
         SyncFailed failed => Failed(failed, context),

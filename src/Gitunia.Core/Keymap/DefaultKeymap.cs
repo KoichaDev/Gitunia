@@ -32,6 +32,9 @@ public static class DefaultKeymap
     /// <summary>A filter list that takes the keys: a prompt picker, the reflog branch picker or the ref jump.</summary>
     public const string FilterListView = "FilterList";
 
+    /// <summary>A prompt list whose rows can be marked: <c>Tab</c> marks instead of moving.</summary>
+    public const string MarkListView = "MarkList";
+
     public const string ContextMenuView = "ContextMenu";
     public const string HelpView = "Help";
     public const string MessagesView = "Messages";
@@ -66,6 +69,7 @@ public static class DefaultKeymap
         [PickerView] = KeyBindingTable.GlobalView,
         [PaletteView] = KeyBindingTable.GlobalView,
         [FilterListView] = KeyBindingTable.GlobalView,
+        [MarkListView] = FilterListView,
         [ContextMenuView] = KeyBindingTable.GlobalView,
         [HelpView] = ListsView,
         [MessagesView] = ListsView,

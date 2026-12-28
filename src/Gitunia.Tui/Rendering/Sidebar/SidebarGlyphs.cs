@@ -8,6 +8,7 @@ namespace Gitunia.Tui.Rendering.Sidebar;
 /// <param name="Ahead">Before the number of commits ahead of the upstream.</param>
 /// <param name="Behind">Before the number of commits behind the upstream.</param>
 /// <param name="UpstreamGone">After a local branch whose upstream no longer exists.</param>
+/// <param name="Mark">Before the name of a row marked for a bulk action.</param>
 /// <param name="Divider">The vertical line between the sidebar and the graph.</param>
 public sealed record SidebarGlyphs(
     char Expanded,
@@ -15,12 +16,13 @@ public sealed record SidebarGlyphs(
     string Ahead,
     string Behind,
     string UpstreamGone,
+    char Mark,
     // ReSharper disable once NotAccessedPositionalProperty.Global : Not drawn yet; part of the full set
     char Divider)
 {
-    public static SidebarGlyphs Unicode { get; } = new('▾', '▸', "↑", "↓", "✗", '│');
+    public static SidebarGlyphs Unicode { get; } = new('▾', '▸', "↑", "↓", "✗", '●', '│');
 
-    public static SidebarGlyphs Ascii { get; } = new('v', '>', "+", "-", "(x)", '|');
+    public static SidebarGlyphs Ascii { get; } = new('v', '>', "+", "-", "(x)", '#', '|');
 
     /// <summary>The set that matches the graph glyphs in use.</summary>
     public static SidebarGlyphs For(GraphGlyphSet glyphs) => glyphs.IsAscii ? Ascii : Unicode;

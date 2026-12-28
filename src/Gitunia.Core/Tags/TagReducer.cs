@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Gitunia.Core.Effects;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Prompts;
 using Gitunia.Core.Sidebar;
@@ -36,6 +37,12 @@ public static class TagReducer
         TagDeleteOnRemoteConfirmed confirmed => DeleteOnRemoteConfirmed(confirmed, context),
         TagDeleteOnRemoteRequested request => LoadRemotes(request.Target, false, context),
         TagDeleteRequested request => AskDelete(request.Target, context),
+        TagsDeleteConfirmed confirmed => Start(
+            new DeleteTagsEffect(context.TabId, context.Location, confirmed.Tags),
+            context),
+        TagsDeleteOnRemoteConfirmed confirmed => Start(
+            new DeleteTagsOnRemoteEffect(context.TabId, context.Location, confirmed.Remote, confirmed.Names),
+            context),
         TagMessageAccepted accepted => MessageAccepted(accepted, context),
         TagNameAccepted accepted => NameAccepted(accepted, context),
         TagOperationCancelled => [],
@@ -50,6 +57,9 @@ public static class TagReducer
 
     private static PostStatusEffect Post(string text, StatusSeverity severity = StatusSeverity.Warning) =>
         new(text, severity);
+
+    private static ImmutableArray<AppEffect> Start(TagEffect effect, TagContext context) =>
+        context.IsBusy ? [Post($"{BusyNotice}; {UiTexts.NothingWas("changed")}")] : [effect];
 
     private static ImmutableArray<AppEffect> Create(TagTarget target, TagContext context)
     {
@@ -112,6 +122,12 @@ public static class TagReducer
 
     private static ImmutableArray<AppEffect> RemoteChosen(TagRemoteChosen chosen, TagContext context)
     {
+        // No tag name: the remote was asked for the marked tags.
+        if (chosen.TagName.Length == 0)
+        {
+            return TagBulkActions.RemoteChosen(chosen, context);
+        }
+
         if (chosen.Push)
         {
             return [new PushTagEffect(context.TabId, context.Location, chosen.Remote, chosen.TagName)];
@@ -132,6 +148,11 @@ public static class TagReducer
         if (context.IsBusy)
         {
             return [Post(BusyNotice)];
+        }
+
+        if (!context.Marks.Of(MarkKind.Tag).IsEmpty)
+        {
+            return TagBulkActions.AskDelete(context);
         }
 
         if (ResolveTag(target, context.Refs, out var tag) is { } refusal)
@@ -181,6 +202,11 @@ public static class TagReducer
             return [Post(BusyNotice)];
         }
 
+        if (!context.Marks.Of(MarkKind.Tag).IsEmpty)
+        {
+            return [new ListTagRemotesEffect(context.TabId, context.Location, string.Empty, push)];
+        }
+
         if (ResolveTag(target, context.Refs, out var tag) is { } refusal)
         {
             return [Post(refusal)];
@@ -206,7 +232,7 @@ public static class TagReducer
         var preposition = loaded.Push ? "to" : "from";
         var request = new PromptRequest(
             title,
-            $"Remote to {verb} {loaded.Name} {preposition}",
+            $"Remote to {verb} {TagsText(loaded.Name, context)} {preposition}",
             "choose",
             new TagRemoteAnswer(context.TabId, loaded.Name, loaded.Push),
             Choices: [.. loaded.Remotes.Select(remote => new PromptChoice(remote, remote))],
@@ -215,6 +241,9 @@ public static class TagReducer
 
         return [new ShowPromptEffect(request)];
     }
+
+    private static string TagsText(string name, TagContext context) =>
+        name.Length > 0 ? name : CountText.Plural(context.Marks.Of(MarkKind.Tag).Length, "tag", "tags");
 
     private static ImmutableArray<AppEffect> Succeeded(TagOperationSucceeded succeeded, TagContext context) =>
         [
