@@ -52,6 +52,7 @@ public static class DiffSplitRenderer
     /// <param name="rightJump">The quick-jump label of the new side's row.</param>
     /// <param name="showWhitespace">Draw tabs, spaces and carriage returns as marks.</param>
     /// <param name="scroll">Columns of the text scrolled out to the left on both sides (text that is not wrapped).</param>
+    /// <param name="syntax">The syntax colours of the document, null for none.</param>
     public static StyledLine Render(
         DiffDocument document,
         DiffSplitLine line,
@@ -65,7 +66,8 @@ public static class DiffSplitRenderer
         JumpLabel? leftJump = null,
         JumpLabel? rightJump = null,
         bool showWhitespace = false,
-        int scroll = 0)
+        int scroll = 0,
+        SyntaxHighlights? syntax = null)
     {
         if (line.IsFull)
         {
@@ -102,7 +104,8 @@ public static class DiffSplitRenderer
             glyphs,
             leftJump,
             showWhitespace,
-            scroll);
+            scroll,
+            syntax);
         var right = RenderSide(
             document,
             line.RightRow,
@@ -115,7 +118,8 @@ public static class DiffSplitRenderer
             glyphs,
             rightJump,
             showWhitespace,
-            scroll);
+            scroll,
+            syntax);
         var rule = glyphs.For(LineDirections.Up | LineDirections.Down).ToString();
         return new LineBuilder(width, glyphs.Ellipsis)
             .Append(left)
@@ -139,7 +143,8 @@ public static class DiffSplitRenderer
         GraphGlyphSet glyphs,
         JumpLabel? jump,
         bool showWhitespace,
-        int scroll)
+        int scroll,
+        SyntaxHighlights? syntax)
     {
         var builder = new LineBuilder(width, glyphs.Ellipsis);
         if (rowIndex < 0)
@@ -155,17 +160,22 @@ public static class DiffSplitRenderer
             _ => SegmentRole.Plain,
         };
         var changes = DiffWordHighlights.ChangesOf(document, rowIndex);
+        var code = syntax?.SpansOf(document, rowIndex) ?? [];
+        var tint = DiffRowRenderer.TintOf(row.Kind);
         var prefixWidth = SidePrefixWidth(gutterDigits);
         if (segment == 0)
         {
             var number = isOldSide ? row.OldLineNumber : row.NewLineNumber;
             var marker = DiffRowRenderer.MarkerOf(row.Kind);
             builder.Append($"{DiffRowRenderer.Number(number, gutterDigits)} ", SegmentRole.Faint);
+            builder.Tint = tint;
             builder.Append(marker, role == SegmentRole.Plain ? SegmentRole.Faint : role);
         }
         else
         {
-            builder.Append(new string(' ', prefixWidth), SegmentRole.Plain);
+            builder.Append(new string(' ', prefixWidth - 1), SegmentRole.Plain);
+            builder.Tint = tint;
+            builder.Append(" ", SegmentRole.Plain);
         }
 
         var columns = width - prefixWidth;
@@ -176,7 +186,7 @@ public static class DiffSplitRenderer
 
         if (isWrapped)
         {
-            var expanded = DiffRowRenderer.Expand(row.Text, showWhitespace ? glyphs : null, false, changes);
+            var expanded = DiffRowRenderer.Expand(row.Text, showWhitespace ? glyphs : null, false, changes, code);
             var chunks = DiffRowRenderer.Chunks(expanded.Text, columns);
             var chunk = segment < chunks.Count ? chunks[segment] : string.Empty;
             var start = DiffRowRenderer.StartOf(chunks, segment);
@@ -190,7 +200,8 @@ public static class DiffSplitRenderer
                 cut,
                 showWhitespace ? glyphs : null,
                 cut.Length != row.Text.Length,
-                changes);
+                changes,
+                code);
             DiffRowRenderer.AppendScrolled(builder, shown, role, highlight, jump, offset);
         }
 
@@ -203,7 +214,7 @@ public static class DiffSplitRenderer
         SegmentRole role,
         string? highlight,
         JumpLabel? jump,
-        DiffRowRenderer.CellFlags[]? cells,
+        DiffRowRenderer.Cell[]? cells,
         int cellOffset)
     {
         if (jump is { } target)

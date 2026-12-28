@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="TextMateSharp" />
+    <PackageReference Include="TextMateSharp.Grammars" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Gitunia.Git\Gitunia.Git.csproj" />
   </ItemGroup>
   <ItemGroup>

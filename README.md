@@ -24,7 +24,7 @@ Terminal Git tools are great for quick staging and commits but awkward for many 
 - Stage files, hunks and single lines, then commit or amend
 - Branches, merge, rebase, reset, cherry-pick and revert
 - Fetch, pull and push with progress
-- Unified and side-by-side diffs, also between any two commits
+- Unified and side-by-side diffs, also between any two commits, with syntax highlighting
 - Standalone multi-repository client: tabs, repository picker, session restore
 - Stashes as a first-class view
 - 3-way merge conflict resolution

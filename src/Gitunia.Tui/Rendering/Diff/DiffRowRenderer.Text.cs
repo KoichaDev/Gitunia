@@ -30,25 +30,28 @@ public static partial class DiffRowRenderer
     /// <param name="marks">Supplies the marks; null draws none.</param>
     /// <param name="isCut"><paramref name="text"/> is only the start of a line, so it has no trailing spaces.</param>
     /// <param name="changes">Stretches of <paramref name="text"/> that differ from the paired line, or null.</param>
+    /// <param name="syntax">The coloured stretches of <paramref name="text"/> when it is code, else null.</param>
     internal static ShownText Expand(
         string text,
         GraphGlyphSet? marks,
         bool isCut,
-        IReadOnlyList<ChangedSpan>? changes = null)
+        IReadOnlyList<ChangedSpan>? changes = null,
+        IReadOnlyList<SyntaxSpan>? syntax = null)
     {
         var hasChanges = changes is { Count: > 0 };
         var trailingFrom = isCut ? text.Length : TrailingSpacesFrom(text);
         var needsMarks = marks is not null && (text.Contains(' ') || ContainsControl(text));
-        if (!hasChanges && !needsMarks)
+        if (!hasChanges && !needsMarks && syntax is null)
         {
             return new ShownText(ExpandTabs(text), null);
         }
 
         var builder = new StringBuilder(text.Length + 8);
-        var cells = new List<CellFlags>(text.Length + 8);
+        var cells = new List<Cell>(text.Length + 8);
         var column = 0;
         var index = 0;
         var spanIndex = 0;
+        var syntaxIndex = 0;
         var counter = new WidthCounter();
         foreach (var rune in text.EnumerateRunes())
         {
@@ -58,6 +61,7 @@ public static partial class DiffRowRenderer
             }
 
             var isChanged = hasChanges && spanIndex < changes!.Count && index >= changes[spanIndex].Start;
+            var kind = syntax is null ? SyntaxKind.None : KindAt(syntax, ref syntaxIndex, index);
             var start = builder.Length;
             var isMark = false;
             if (rune.Value == '\t')
@@ -90,20 +94,39 @@ public static partial class DiffRowRenderer
                 column += counter.Next(rune);
             }
 
-            AddCells(cells, builder.Length - start, isMark, isChanged);
+            AddCells(cells, builder.Length - start, isMark, isChanged, kind);
             index += rune.Utf16SequenceLength;
         }
 
         return new ShownText(builder.ToString(), [.. cells]);
     }
 
-    // The flags of the characters one source character was shown as: only the first of a tab's columns is the mark.
-    private static void AddCells(List<CellFlags> cells, int count, bool isMark, bool isChanged)
+    // The kind of the character at index; next moves past the stretches that end before it.
+    private static SyntaxKind KindAt(IReadOnlyList<SyntaxSpan> syntax, ref int next, int index)
+    {
+        while (next < syntax.Count && syntax[next].End <= index)
+        {
+            next++;
+        }
+
+        return next < syntax.Count && index >= syntax[next].Start ? syntax[next].Kind : SyntaxKind.Text;
+    }
+
+    // The cells of the characters one source character was shown as: only the first of a tab's columns is the mark,
+    // and a mark keeps the colour of marks.
+    private static void AddCells(List<Cell> cells, int count, bool isMark, bool isChanged, SyntaxKind syntax)
     {
         for (var position = 0; position < count; position++)
         {
             var flags = isChanged ? CellFlags.Changed : CellFlags.None;
-            cells.Add(isMark && position == 0 ? flags | CellFlags.Mark : flags);
+            if (isMark && position == 0)
+            {
+                cells.Add(new Cell(flags | CellFlags.Mark, SyntaxKind.None));
+            }
+            else
+            {
+                cells.Add(new Cell(flags, syntax));
+            }
         }
     }
 
@@ -125,8 +148,11 @@ public static partial class DiffRowRenderer
         return index;
     }
 
-    /// <summary>Text as drawn and the flags of each of its characters (null when none is a mark or changed).</summary>
-    internal readonly record struct ShownText(string Text, CellFlags[]? Cells);
+    /// <summary>Text as drawn and the look of each of its characters (null when it is all one look).</summary>
+    internal readonly record struct ShownText(string Text, Cell[]? Cells);
+
+    /// <summary>What one character of the shown text is besides its row's colour.</summary>
+    internal readonly record struct Cell(CellFlags Flags, SyntaxKind Syntax);
 
     /// <summary>What a character of the shown text is besides its row's colour.</summary>
     [Flags]
@@ -140,7 +166,6 @@ public static partial class DiffRowRenderer
         /// <summary>Part of a stretch that differs from the paired line.</summary>
         Changed = 2,
     }
-
 
     /// <summary>The text as shown: tabs become spaces up to the next tab stop, other control characters become one space.</summary>
     public static string ExpandTabs(string text)

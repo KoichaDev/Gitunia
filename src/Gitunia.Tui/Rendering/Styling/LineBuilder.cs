@@ -1,3 +1,4 @@
+using Gitunia.Core.Diff;
 using Gitunia.Core.Editing;
 
 namespace Gitunia.Tui.Rendering.Styling;
@@ -8,6 +9,9 @@ public sealed class LineBuilder(int width, string ellipsis)
     private readonly List<StyledSegment> _segments = [];
     private int _used;
 
+    /// <summary>The diff line tint of everything appended from here on, the padding included.</summary>
+    public LineTint Tint { get; set; }
+
     /// <summary>Columns taken so far.</summary>
     public int Used => _used;
 
@@ -15,7 +19,13 @@ public sealed class LineBuilder(int width, string ellipsis)
     public int Remaining => Math.Max(0, width - _used);
 
     /// <summary>Adds text, shortened to the remaining columns.</summary>
-    public LineBuilder Append(string text, SegmentRole role, int colorIndex = 0)
+    public LineBuilder Append(string text, SegmentRole role, int colorIndex = 0) =>
+        Append(text, role, colorIndex, SyntaxKind.None);
+
+    /// <summary>Adds code, shortened to the remaining columns.</summary>
+    public LineBuilder AppendCode(string text, SegmentRole role, SyntaxKind syntax) => Append(text, role, 0, syntax);
+
+    private LineBuilder Append(string text, SegmentRole role, int colorIndex, SyntaxKind syntax)
     {
         if (Remaining == 0 || text.Length == 0)
         {
@@ -25,7 +35,7 @@ public sealed class LineBuilder(int width, string ellipsis)
         var fitted = TextWidth.Fit(text, Remaining, ellipsis);
         if (fitted.Length > 0)
         {
-            _segments.Add(new StyledSegment(fitted, role, colorIndex));
+            _segments.Add(new StyledSegment(fitted, role, colorIndex, Syntax: syntax, Tint: Tint));
             _used += TextWidth.Of(fitted);
         }
 
@@ -97,7 +107,7 @@ public sealed class LineBuilder(int width, string ellipsis)
     {
         if (Remaining > 0)
         {
-            _segments.Add(new StyledSegment(new string(' ', Remaining), fillRole));
+            _segments.Add(new StyledSegment(new string(' ', Remaining), fillRole, Tint: Tint));
             _used = width;
         }
 

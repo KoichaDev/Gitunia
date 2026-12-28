@@ -1,3 +1,4 @@
+using Gitunia.Core.Diff;
 using Gitunia.Tui.Rendering.Styling;
 using Terminal.Gui.Drawing;
 using Attribute = Terminal.Gui.Drawing.Attribute;
@@ -30,6 +31,12 @@ public static class Palette
 
     /// <summary>Distinct lane colours of the configured scheme: the colour slots the graph layout may use.</summary>
     public static int LaneColorCount => table.Lanes.Length;
+
+    /// <summary>
+    /// The configured scheme has tints for added and removed lines, so it draws code in syntax colours; the 16 named
+    /// colours and styles only keep the whole line in the added or removed colour.
+    /// </summary>
+    public static bool ColorsSyntax => table.AddedLine != Color.None;
 
     // How much of the range tint replaces the changed-word tint under a selection.
     private const double ChangedWordRangeShare = 0.75;
@@ -70,6 +77,11 @@ public static class Palette
         }
 
         var role = Role(segment, colors);
+        if (colors.AddedLine != Color.None)
+        {
+            role = Code(segment, role, colors);
+        }
+
         var foreground = role.Foreground == Color.None ? colors.BaseForeground : role.Foreground;
         var background = role.Background;
         var style = role.Style;
@@ -153,9 +165,17 @@ public static class Palette
     // text stays the terminal's own unless it has to move.
     private static Color OnTint(StyledSegment segment, Color foreground, Color background, PaletteTable colors)
     {
-        if (colors.TintContrast <= 0 || IsDecoration(segment.Role))
+        if (IsDecoration(segment.Role))
         {
             return foreground;
+        }
+
+        if (colors.TintContrast <= 0)
+        {
+            // Syntax colours were chosen for the page, so a tint or selection may need them lighter or darker.
+            return segment.Syntax == SyntaxKind.None
+                ? foreground
+                : PaletteTable.EnsureReadable(foreground, background, colors.TextContrast);
         }
 
         var judged = foreground == Color.None ? colors.TerminalText : foreground;
@@ -163,6 +183,39 @@ public static class Palette
 
         return raised == judged ? foreground : raised;
     }
+
+    // Code takes the colour of its kind instead of the line's, and an added or removed line its faint background.
+    private static RoleAppearance Code(StyledSegment segment, RoleAppearance role, PaletteTable colors)
+    {
+        if (segment.Syntax != SyntaxKind.None)
+        {
+            role = role with { Foreground = SyntaxColor(segment.Syntax, colors) };
+        }
+
+        if (role.Background != Color.None || role.KeepsBackground)
+        {
+            return role;
+        }
+
+        return segment.Tint switch
+        {
+            LineTint.Added => role with { Background = colors.AddedLine },
+            LineTint.Removed => role with { Background = colors.RemovedLine },
+            _ => role,
+        };
+    }
+
+    // Color.None is the default text colour.
+    private static Color SyntaxColor(SyntaxKind kind, PaletteTable colors) => kind switch
+    {
+        SyntaxKind.Keyword => colors.Remote,
+        SyntaxKind.StringLiteral => colors.Good,
+        SyntaxKind.Comment => colors.Muted,
+        SyntaxKind.Number => colors.Info,
+        SyntaxKind.Type => colors.Warn,
+        SyntaxKind.Function => colors.Accent,
+        _ => Color.None,
+    };
 
     // Whitespace marks and lines keep their own, lower floor.
     private static bool IsDecoration(SegmentRole role) =>

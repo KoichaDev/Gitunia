@@ -46,6 +46,9 @@ public sealed class DiffListSource(GraphGlyphSet glyphs)
     /// <summary>Where the staging buttons' key text comes from; null uses the default keymap.</summary>
     public ChipKeys? GroupKeys { get; set; }
 
+    /// <summary>The syntax colours of the code, null for none.</summary>
+    public SyntaxHighlights? Syntax { get; set; }
+
     /// <summary>The diff search text to highlight, null for none.</summary>
     public string? Highlight { get; set; }
 
@@ -195,6 +198,9 @@ public sealed class DiffListSource(GraphGlyphSet glyphs)
         _gutterDigits = DiffRowRenderer.GutterDigits(document.MaximumLineNumber);
         Notify();
     }
+
+    /// <summary>Has the list draw the same rows again.</summary>
+    public void Redraw() => Notify();
 
     /// <summary>Turns wrapping on or off and tells the list.</summary>
     public void SetWrapped(bool isWrapped)
@@ -584,7 +590,8 @@ public sealed class DiffListSource(GraphGlyphSet glyphs)
                 jump,
                 ShowsWhitespace,
                 DiffWordHighlights.ChangesOf(Document, item),
-                HorizontalScroll);
+                HorizontalScroll,
+                SyntaxOf(item));
         }
 
         return new LineBuilder(width, glyphs.Ellipsis).Build();
@@ -624,7 +631,8 @@ public sealed class DiffListSource(GraphGlyphSet glyphs)
             left,
             right,
             ShowsWhitespace,
-            HorizontalScroll);
+            HorizontalScroll,
+            Palette.ColorsSyntax ? Syntax : null);
     }
 
     private StyledLine WrappedLine(DiffWrapMap current, int item, int width, bool isSelected, JumpLabel? jump)
@@ -640,8 +648,13 @@ public sealed class DiffListSource(GraphGlyphSet glyphs)
             glyphs,
             jump,
             ShowsWhitespace,
-            DiffWordHighlights.ChangesOf(Document, row));
+            DiffWordHighlights.ChangesOf(Document, row),
+            SyntaxOf(row));
     }
+
+    // Schemes without line tints draw no syntax colours, so nothing is tokenized for them.
+    private IReadOnlyList<SyntaxSpan>? SyntaxOf(int row) =>
+        Palette.ColorsSyntax ? Syntax?.SpansOf(Document, row) : null;
 
     // The labels are worked out once per frame (the first line asks); only the first line of a wrapped row shows its label.
     private JumpLabel? JumpLabelAt(ListView listView, DiffWrapMap? current, int item)

@@ -49,6 +49,15 @@ public sealed partial class PaletteTable
     /// <summary>Background of changed words in a removed line; <see cref="Color.None"/> if a style marks it.</summary>
     public required Color RemovedWord { get; init; }
 
+    /// <summary>
+    /// The faint background of an added line, under code in syntax colours; <see cref="Color.None"/> draws the line in
+    /// <see cref="Good"/> without syntax colours.
+    /// </summary>
+    public Color AddedLine { get; init; } = Color.None;
+
+    /// <summary>The faint background of a removed line.</summary>
+    public Color RemovedLine { get; init; } = Color.None;
+
     /// <summary>Lines between panes.</summary>
     public required Color Border { get; init; }
 
@@ -221,6 +230,11 @@ public sealed partial class PaletteTable
     private const double ReadableStep = 0.05;
     private const double RangeAccentShare = 0.2;
 
+    // How far a line tint moves from the page towards its colour; the tint of changed words is about twice as far.
+    private const double LineTintShare = 0.08;
+    private const double LineTintShareLight = 0.07;
+    private const double ThemeLineShare = 0.5;
+
     // A light selection bar is darker than its page, so the same share would sink text below the readable ratio.
     private const double RangeAccentShareLight = 0.08;
 
@@ -291,6 +305,8 @@ public sealed partial class PaletteTable
         SubtleOnSelection = Rgb(0x8388a0),
         AddedWord = Rgb(0x323c3f),
         RemovedWord = Rgb(0x3e2e40),
+        AddedLine = Blend(Rgb(0x1e1e2e), Rgb(0xa6e3a1), LineTintShare),
+        RemovedLine = Blend(Rgb(0x1e1e2e), Rgb(0xf38ba8), LineTintShare),
         Border = Rgb(0x6c7086),
         BarBackground = Rgb(0x181825),
         SelectionFocused = Rgb(0x45475a),
@@ -323,6 +339,8 @@ public sealed partial class PaletteTable
         SubtleOnSelection = Rgb(0x848798),
         AddedWord = Rgb(0xdde5e2),
         RemovedWord = Rgb(0xece1e8),
+        AddedLine = Blend(Rgb(0xeff1f5), Rgb(0x2c6f1e), LineTintShareLight),
+        RemovedLine = Blend(Rgb(0xeff1f5), Rgb(0xc30d35), LineTintShareLight),
         Border = Rgb(0x7c7f93),
         BarBackground = Rgb(0xe6e9ef),
         SelectionFocused = Rgb(0xc9ced9),
@@ -491,6 +509,8 @@ public sealed partial class PaletteTable
         SubtleOnSelection = Role(definition, ThemeRoles.SubtleOnSelection),
         AddedWord = Role(definition, ThemeRoles.AddedWord),
         RemovedWord = Role(definition, ThemeRoles.RemovedWord),
+        AddedLine = ThemeLine(definition, ThemeRoles.AddedWord),
+        RemovedLine = ThemeLine(definition, ThemeRoles.RemovedWord),
         Border = Role(definition, ThemeRoles.Border),
         BarBackground = Role(definition, ThemeRoles.BarBackground),
         SelectionFocused = Role(definition, ThemeRoles.SelectionFocused),
@@ -511,6 +531,11 @@ public sealed partial class PaletteTable
             Role(definition, ThemeRoles.Accent),
             definition.IsLight ? RangeAccentShareLight : RangeAccentShare),
     };
+
+    // Theme files have no role of their own for the line tints: each is halfway from the page to the theme's tint of
+    // changed words, so those always stand out on it.
+    private static Color ThemeLine(ThemeDefinition definition, string wordRole) =>
+        Blend(Role(definition, ThemeRoles.BaseBackground), Role(definition, wordRole), ThemeLineShare);
 
     private static Color Rgb(int value) => new(value >> 16 & 0xff, value >> 8 & 0xff, value & 0xff);
 

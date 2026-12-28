@@ -55,7 +55,10 @@ public sealed class ShellFoundation
         Statuses = new StatusReporter(Host);
         Registry = new TabSessionRegistry<TerminalTabSession>();
         Sessions = new ActiveSessions(Host, Registry);
-        SessionFactory = new TerminalTabSessionFactory(Config.Glyphs, new StagingButtonSource(Host));
+        SessionFactory = new TerminalTabSessionFactory(
+            Config.Glyphs,
+            new StagingButtonSource(Host),
+            new DiffSyntax(Terminal.Invoker));
         Clipboard = CreateClipboard();
         Paster = new ClipboardPaster(platform.Clipboard, Clipboard, Terminal.Invoker, Statuses);
         Chrome = new PaneChrome();

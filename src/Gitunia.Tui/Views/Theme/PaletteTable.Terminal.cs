@@ -79,6 +79,9 @@ public sealed partial class PaletteTable
         var warn = Accent24(Rgb(terminal.Ansi[AnsiYellow]), extreme, filled, selection, targets);
         var added = Blend(page, good, 0.16);
         var removed = Blend(page, bad, 0.16);
+        var lineShare = isLight ? LineTintShareLight : LineTintShare;
+        var addedLine = Blend(page, good, lineShare);
+        var removedLine = Blend(page, bad, lineShare);
         if (!targets.JudgesThePageOnly)
         {
             good = Nudge(good, extreme, targets.Text, added);
@@ -114,6 +117,8 @@ public sealed partial class PaletteTable
             SubtleOnSelection = subtleOnSelection,
             AddedWord = added,
             RemovedWord = removed,
+            AddedLine = addedLine,
+            RemovedLine = removedLine,
             Border = Nudge(Blend(page, towards, 0.4), extreme, targets.Divider, page, group),
             BarBackground = bar,
             SelectionFocused = selection,

@@ -8,6 +8,7 @@ using Gitunia.Core.Graph;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Sidebar;
 using Gitunia.Core.Workspaces.Panes;
+using Gitunia.Platform;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git;
@@ -96,6 +97,12 @@ public sealed class FramePrinter
         else if (paneVisible)
         {
             diff = await ReadDiffAsync(location, selected!, detailState, cancellationToken);
+        }
+
+        if (diff is not null && colors?.Depth is ColorDepth.TrueColor or ColorDepth.Ansi256)
+        {
+            // A printed frame is drawn once, so it waits for every colour.
+            diff = diff with { Syntax = new SyntaxHighlights(new SyntaxGrammars(), Timeout.InfiniteTimeSpan) };
         }
 
         var content = DetailContentBuilder.Build(selected, detailState, tab, treeView, FilePathStyle.NameFirst);

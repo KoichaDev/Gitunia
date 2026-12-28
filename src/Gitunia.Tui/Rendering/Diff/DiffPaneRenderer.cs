@@ -97,7 +97,8 @@ public static class DiffPaneRenderer
             pane.IsFocused && row == pane.SelectedRow,
             glyphs,
             showWhitespace: pane.ShowWhitespace,
-            changes: DiffWordHighlights.ChangesOf(pane.Document, row));
+            changes: DiffWordHighlights.ChangesOf(pane.Document, row),
+            syntax: pane.Syntax?.SpansOf(pane.Document, row));
     }
 
     private static StyledLine WithButtons(StyledLine text, IReadOnlyList<TitleButton> buttons, GraphGlyphSet glyphs)

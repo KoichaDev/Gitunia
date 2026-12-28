@@ -32,6 +32,7 @@ public static partial class DiffRowRenderer
     /// <param name="showWhitespace">Draw tabs, spaces and carriage returns as marks (same width).</param>
     /// <param name="changes">The stretches of the text that differ from the paired line, null for none.</param>
     /// <param name="scroll">Columns of the text of a changed or context row scrolled out to the left.</param>
+    /// <param name="syntax">The coloured stretches of the code of the row, null or empty for none.</param>
     public static StyledLine Render(
         DiffRow row,
         int width,
@@ -42,7 +43,8 @@ public static partial class DiffRowRenderer
         JumpLabel? jump = null,
         bool showWhitespace = false,
         IReadOnlyList<ChangedSpan>? changes = null,
-        int scroll = 0)
+        int scroll = 0,
+        IReadOnlyList<SyntaxSpan>? syntax = null)
     {
         var builder = new LineBuilder(width, glyphs.Ellipsis);
         switch (row.Kind)
@@ -69,7 +71,8 @@ public static partial class DiffRowRenderer
                     jump,
                     showWhitespace ? glyphs : null,
                     changes,
-                    scroll);
+                    scroll,
+                    syntax ?? []);
                 break;
         }
 
@@ -89,6 +92,14 @@ public static partial class DiffRowRenderer
     /// <summary>Whether the text of a row of this kind scrolls sideways (code lines; headers and notes stay put).</summary>
     public static bool IsScrollable(DiffRowKind kind) =>
         kind is DiffRowKind.Context or DiffRowKind.Content or DiffRowKind.Added or DiffRowKind.Removed;
+
+    /// <summary>The line tint of a row of this kind.</summary>
+    public static LineTint TintOf(DiffRowKind kind) => kind switch
+    {
+        DiffRowKind.Added => LineTint.Added,
+        DiffRowKind.Removed => LineTint.Removed,
+        _ => LineTint.None,
+    };
 
     /// <summary>A file content line: one number column, no marker.</summary>
     private static bool IsContent(DiffRow row) => row.Kind == DiffRowKind.Content;
@@ -160,7 +171,8 @@ public static partial class DiffRowRenderer
         GraphGlyphSet glyphs,
         JumpLabel? jump = null,
         bool showWhitespace = false,
-        IReadOnlyList<ChangedSpan>? changes = null)
+        IReadOnlyList<ChangedSpan>? changes = null,
+        IReadOnlyList<SyntaxSpan>? syntax = null)
     {
         var builder = new LineBuilder(width, glyphs.Ellipsis);
         var prefixWidth = PrefixWidth(row, gutterDigits);
@@ -177,7 +189,17 @@ public static partial class DiffRowRenderer
         };
         if (columns <= 0)
         {
-            return Render(row, width, gutterDigits, highlight, isSelected, glyphs, jump, showWhitespace, changes);
+            return Render(
+                row,
+                width,
+                gutterDigits,
+                highlight,
+                isSelected,
+                glyphs,
+                jump,
+                showWhitespace,
+                changes,
+                syntax: syntax);
         }
 
         if (row.Kind == DiffRowKind.HunkHeader)
@@ -197,6 +219,7 @@ public static partial class DiffRowRenderer
                     break;
                 case DiffRowKind.Context or DiffRowKind.Content or DiffRowKind.Added or DiffRowKind.Removed:
                     builder.Append(Gutter(row, gutterDigits), SegmentRole.Faint);
+                    builder.Tint = TintOf(row.Kind);
                     if (!IsContent(row))
                     {
                         var marker = MarkerOf(row.Kind);
@@ -208,14 +231,23 @@ public static partial class DiffRowRenderer
         }
         else
         {
-            builder.Append(new string(' ', prefixWidth), SegmentRole.Plain);
+            var tint = TintOf(row.Kind);
+            var tinted = tint == LineTint.None ? 0 : 1;
+            builder.Append(new string(' ', prefixWidth - tinted), SegmentRole.Plain);
+            builder.Tint = tint;
+            builder.Append(new string(' ', tinted), SegmentRole.Plain);
         }
 
         var isChange = row.Kind is DiffRowKind.Context
             or DiffRowKind.Content
             or DiffRowKind.Added
             or DiffRowKind.Removed;
-        var expanded = Expand(row.Text, showWhitespace && isChange ? glyphs : null, false, changes);
+        var expanded = Expand(
+            row.Text,
+            showWhitespace && isChange ? glyphs : null,
+            false,
+            changes,
+            isChange ? syntax ?? [] : null);
         var chunks = Chunks(expanded.Text, columns);
         var shown = segment < chunks.Count ? chunks[segment] : string.Empty;
         if (segment == 0 && jump is { } target)
@@ -283,7 +315,8 @@ public static partial class DiffRowRenderer
         JumpLabel? jump,
         GraphGlyphSet? marks,
         IReadOnlyList<ChangedSpan>? changes,
-        int scroll)
+        int scroll,
+        IReadOnlyList<SyntaxSpan> syntax)
     {
         var style = row.Kind switch
         {
@@ -293,12 +326,23 @@ public static partial class DiffRowRenderer
         };
         var role = style.Role;
         builder.Append(Gutter(row, gutterDigits), SegmentRole.Faint);
+        builder.Tint = TintOf(row.Kind);
         if (!IsContent(row))
         {
             builder.Append(style.Marker.ToString(), role == SegmentRole.Plain ? SegmentRole.Faint : role);
         }
 
-        AppendText(builder, row.Text, role, highlight, width, jump: jump, marks: marks, changes: changes, scroll: scroll);
+        AppendText(
+            builder,
+            row.Text,
+            role,
+            highlight,
+            width,
+            jump: jump,
+            marks: marks,
+            changes: changes,
+            scroll: scroll,
+            syntax: syntax);
     }
 
     private static void AppendText(
@@ -311,11 +355,12 @@ public static partial class DiffRowRenderer
         JumpLabel? jump = null,
         GraphGlyphSet? marks = null,
         IReadOnlyList<ChangedSpan>? changes = null,
-        int scroll = 0)
+        int scroll = 0,
+        IReadOnlyList<SyntaxSpan>? syntax = null)
     {
         builder.Append(prefix, role);
         var cut = CutToWidth(text, width + scroll);
-        var shown = Expand(cut, marks, cut.Length != text.Length, changes);
+        var shown = Expand(cut, marks, cut.Length != text.Length, changes, syntax);
         AppendScrolled(builder, shown, role, highlight, jump, scroll);
     }
 
@@ -366,7 +411,7 @@ public static partial class DiffRowRenderer
         string shown,
         SegmentRole role,
         string? highlight,
-        CellFlags[]? cells = null,
+        Cell[]? cells = null,
         int cellOffset = 0)
     {
         if (highlight is not { Length: > 0 })
@@ -399,7 +444,7 @@ public static partial class DiffRowRenderer
         int start,
         int end,
         SegmentRole role,
-        CellFlags[]? cells,
+        Cell[]? cells,
         int cellOffset)
     {
         if (cells is null)
@@ -411,14 +456,14 @@ public static partial class DiffRowRenderer
         var runStart = start;
         while (runStart < end)
         {
-            var flags = cells[cellOffset + runStart];
+            var cell = cells[cellOffset + runStart];
             var runEnd = runStart + 1;
-            while (runEnd < end && cells[cellOffset + runEnd] == flags)
+            while (runEnd < end && cells[cellOffset + runEnd] == cell)
             {
                 runEnd++;
             }
 
-            builder.Append(shown[runStart..runEnd], RoleOf(role, flags));
+            builder.AppendCode(shown[runStart..runEnd], RoleOf(role, cell.Flags), cell.Syntax);
             runStart = runEnd;
         }
     }
