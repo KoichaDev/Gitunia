@@ -26,7 +26,7 @@ public sealed class OverlayController : IActionHandler
     public bool IsContextMenuOpen => State.Kind == OverlayKind.ContextMenu;
 
     /// <summary>How long a chord stays pending before the which-key popup appears.</summary>
-    public static readonly TimeSpan WhichKeyDelay = TimeSpan.FromMilliseconds(250);
+    public static readonly TimeSpan WhichKeyDelay = TimeSpan.Zero;
 
     private readonly OverlayStore _store;
     private readonly KeyController _keys;
