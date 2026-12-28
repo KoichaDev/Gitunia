@@ -61,6 +61,9 @@ public sealed class DiffPaneView
     /// <summary>The cursor, scroll, wrap, search and copy behaviour the pane shares with the Changes view diff.</summary>
     public DiffListActions Actions { get; }
 
+    /// <summary>Applies a changed arrangement before returning, so the pane has its new width.</summary>
+    public void LayoutNow() => _chrome.LayoutNow();
+
     /// <summary>The active tab's diff pane shows a file's content, not a diff.</summary>
     public bool IsShowingContent => ActiveState().IsShowingContent;
 

@@ -469,13 +469,54 @@ public sealed class DiffListActions
         }
         else
         {
-            var needed = DiffSplitRenderer.MinimumWidth.ToString(CultureInfo.InvariantCulture);
-            Notice = $"Side by side on: needs {needed} columns{_texts.SideBySideHint}";
+            Notice = NarrowNotice(isZoomed: false);
             if (diff.Source.ShowsSideBySide)
             {
                 Notice = "Side by side on";
             }
         }
+    }
+
+    /// <summary>
+    /// Takes the next layout of <see cref="DiffLayoutCycle"/> and applies its side by side part. The caller owns the
+    /// zoom: it zooms or unzooms to match the result, then calls <see cref="NameLayout"/>.
+    /// </summary>
+    public DiffLayout CycleLayout(IDiffViewState diff, bool isZoomed)
+    {
+        var next = DiffLayoutCycle.Next(new DiffLayout(diff.Source.IsSideBySide, isZoomed));
+        if (next.IsSideBySide != diff.Source.IsSideBySide)
+        {
+            ToggleSideBySide(diff, CursorRow(diff));
+        }
+
+        return next;
+    }
+
+    /// <summary>Names the layout in the status bar, or the width it lacks.</summary>
+    public void NameLayout(IDiffViewState diff, DiffLayout layout)
+    {
+        SyncWidth();
+        if (!layout.IsSideBySide)
+        {
+            Notice = "Unified";
+        }
+        else if (!diff.Source.ShowsSideBySide)
+        {
+            Notice = NarrowNotice(layout.IsZoomed);
+        }
+        else
+        {
+            Notice = layout.IsZoomed ? "Side by side, zoomed" : "Side by side";
+        }
+    }
+
+    private string NarrowNotice(bool isZoomed)
+    {
+        var needed = DiffSplitRenderer.MinimumWidth.ToString(CultureInfo.InvariantCulture);
+
+        var hint = isZoomed ? string.Empty : _texts.SideBySideHint;
+
+        return $"Side by side on: needs {needed} columns{hint}";
     }
 
     private static ActionId? MotionOf(ActionId action)

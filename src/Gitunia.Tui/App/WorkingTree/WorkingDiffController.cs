@@ -290,6 +290,10 @@ public sealed partial class WorkingDiffController : IActionHandler, ITextKeyHand
             diff.IsZoomed = !diff.IsZoomed;
             _chrome.Relayout();
         }
+        else if (action == ActionIds.DiffCycleLayout)
+        {
+            CycleLayout(diff);
+        }
         else if (action == ActionIds.DiffLoadAnyway)
         {
             Notice = diff.Store.LoadAnyway() ? "Loading the whole diff..." : UiTexts.Nothing("load");
@@ -315,6 +319,19 @@ public sealed partial class WorkingDiffController : IActionHandler, ITextKeyHand
         }
 
         return true;
+    }
+
+    private void CycleLayout(WorkingDiffSession diff)
+    {
+        var layout = _actions.CycleLayout(diff, diff.IsZoomed);
+        if (layout.IsZoomed != diff.IsZoomed)
+        {
+            diff.IsZoomed = layout.IsZoomed;
+            _chrome.Relayout();
+            _chrome.LayoutNow();
+        }
+
+        _actions.NameLayout(diff, layout);
     }
 
     // Back to the list of the side the diff shows.

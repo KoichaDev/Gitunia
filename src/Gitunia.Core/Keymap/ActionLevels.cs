@@ -96,6 +96,7 @@ internal static class ActionLevels
             ["diff.search-previous"] = CommandLevel.Everyday,
             ["diff.toggle-ignore-whitespace"] = CommandLevel.Everyday,
             ["diff.toggle-side-by-side"] = CommandLevel.Everyday,
+            ["diff.cycle-layout"] = CommandLevel.Everyday,
             ["diff.toggle-whitespace"] = CommandLevel.Everyday,
             ["diff.reset-view"] = CommandLevel.Everyday,
             ["diff.toggle-whole-file"] = CommandLevel.Everyday,

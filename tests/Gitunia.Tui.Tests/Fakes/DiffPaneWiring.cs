@@ -79,6 +79,10 @@ public sealed class DiffPaneWiring : IActiveSessions, IPaneChrome, ITabSessions,
 
     public void Relayout() => Relayouts++;
 
+    public void LayoutNow()
+    {
+    }
+
     public void RefreshChrome()
     {
     }

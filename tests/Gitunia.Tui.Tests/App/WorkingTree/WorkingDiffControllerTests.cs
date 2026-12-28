@@ -530,6 +530,55 @@ public class WorkingDiffControllerTests
         Assert.False(harness.Controller.IsZoomed);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GivenEitherChangesDiff_WhenCyclingTheLayout_ThenItStepsThroughSideBySideAndZoomBackToUnified(bool isStaged)
+    {
+        using var repository = DefaultRepository();
+        if (isStaged)
+        {
+            repository.Git("add", "-A");
+        }
+
+        using var harness = await Harness.OpenAsync(repository);
+        await harness.ExecuteAsync(ActionIds.WorkingTreeOpenDiff);
+        var expected = isStaged ? PaneKind.WorkingStagedDiff : PaneKind.WorkingUnstagedDiff;
+        Assert.Equal(expected, harness.Tab.View.FocusedPane);
+        var source = harness.Session.WorkingDiff!.Source;
+
+        await harness.ExecuteAsync(ActionIds.DiffCycleLayout);
+        Assert.True(source.IsSideBySide);
+        Assert.False(harness.Controller.IsZoomed);
+
+        await harness.ExecuteAsync(ActionIds.DiffCycleLayout);
+        Assert.True(source.IsSideBySide);
+        Assert.True(harness.Controller.IsZoomed);
+
+        await harness.ExecuteAsync(ActionIds.DiffCycleLayout);
+        Assert.False(source.IsSideBySide);
+        Assert.False(harness.Controller.IsZoomed);
+        Assert.Equal("Unified", harness.Controller.Notice);
+    }
+
+    [Fact]
+    public async Task GivenOnlyTheZoomMakesRoom_WhenCyclingToZoomed_ThenTheNoticeReadsTheNewWidth()
+    {
+        using var harness = await Harness.OpenAsync(DefaultRepository());
+        await harness.ExecuteAsync(ActionIds.WorkingTreeOpenDiff);
+        harness.Chrome.Arrange = () =>
+        {
+            harness.DiffList.Width = 100;
+            harness.DiffList.SetRelativeLayout(new Size(120, 24));
+        };
+
+        await harness.ExecuteAsync(ActionIds.DiffCycleLayout);
+        Assert.Contains("80", harness.Controller.Notice, StringComparison.Ordinal);
+
+        await harness.ExecuteAsync(ActionIds.DiffCycleLayout);
+        Assert.Equal("Side by side, zoomed", harness.Controller.Notice);
+    }
+
     [Fact]
     public async Task GivenAListFocused_WhenZooming_ThenNothingIsZoomed()
     {
@@ -788,7 +837,7 @@ public class WorkingDiffControllerTests
                 host,
                 new FakeActiveSessions(() => Session),
                 new FakePaneLists(DiffList),
-                new FakePaneChrome(new ScreenSize(80, 24)),
+                Chrome,
                 copier);
             Controller.OnTabSwitched(null, session);
             var indexWriter = TestGit.Services.IndexWriter;
@@ -824,6 +873,8 @@ public class WorkingDiffControllerTests
         public ListView DiffList { get; }
 
         public WorkingDiffController Controller { get; }
+
+        public FakePaneChrome Chrome { get; } = new(new ScreenSize(80, 24));
 
         public WorkingTreeActionHandler Handler { get; }
 

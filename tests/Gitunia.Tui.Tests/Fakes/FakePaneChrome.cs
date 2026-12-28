@@ -15,4 +15,9 @@ public sealed class FakePaneChrome(ScreenSize screenSize) : IPaneChrome
     public void Relayout() => Relayouts++;
 
     public void RefreshChrome() => Refreshes++;
+
+    /// <summary>What a layout does to the panes, set by a test that needs the new sizes.</summary>
+    public Action? Arrange { get; set; }
+
+    public void LayoutNow() => Arrange?.Invoke();
 }

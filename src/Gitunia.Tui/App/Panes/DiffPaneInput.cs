@@ -204,6 +204,19 @@ public sealed class DiffPaneInput : IActionHandler, ITextKeyHandler, IActionNoti
         }
     }
 
+    private void CycleLayout(RepositoryState tab, DiffSession diff)
+    {
+        var isZoomed = DiffPaneRules.EffectiveZoom(tab.View.DiffPane, tab.View.FocusedPane, _view.ShowsWithChanges()) is not null;
+        var layout = _actions.CycleLayout(diff, isZoomed);
+        if (layout.IsZoomed != isZoomed)
+        {
+            _host.Dispatch(new DiffZoomed(tab.Id));
+            _view.LayoutNow();
+        }
+
+        _actions.NameLayout(diff, layout);
+    }
+
     private bool ExecuteInDiff(RepositoryState tab, DiffSession diff, ActionId action, int? count)
     {
         if (diff.Search.Phase == DiffSearchPhase.Editing)
@@ -217,7 +230,11 @@ public sealed class DiffPaneInput : IActionHandler, ITextKeyHandler, IActionNoti
         }
 
         var options = diff.Store.Options;
-        if (action == ActionIds.DiffLoadAnyway)
+        if (action == ActionIds.DiffCycleLayout)
+        {
+            CycleLayout(tab, diff);
+        }
+        else if (action == ActionIds.DiffLoadAnyway)
         {
             var isCut = diff.Store.IsCut && diff.Store.Status == DiffStatus.Loaded && diff.Store.Commit is not null;
             _host.Dispatch(new DiffLoadAnywayRequested(tab.Id, isCut, CurrentFilePath(diff)));

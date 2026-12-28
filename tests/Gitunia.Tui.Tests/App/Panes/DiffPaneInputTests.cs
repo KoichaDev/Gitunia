@@ -997,6 +997,45 @@ public class DiffPaneInputTests
     }
 
     [Fact]
+    public async Task GivenAWidePane_WhenCyclingTheLayout_ThenItStepsThroughSideBySideAndZoomBackToUnified()
+    {
+        using var harness = await DiffHarness.LoadAsync();
+        await harness.OpenAsync("a.txt");
+        harness.DiffList.Width = 100;
+        harness.DiffList.SetRelativeLayout(new Size(120, 24));
+        var source = harness.Session.Diff!.Source;
+
+        harness.Execute(ActionIds.DiffCycleLayout);
+
+        Assert.True(source.IsSideBySide);
+        Assert.Null(harness.Tab.View.DiffPane.Zoomed);
+        Assert.Equal("Side by side", harness.Controller.Notice);
+
+        harness.Execute(ActionIds.DiffCycleLayout);
+
+        Assert.True(source.IsSideBySide);
+        Assert.Equal(PaneKind.Diff, harness.Tab.View.DiffPane.Zoomed);
+        Assert.Equal("Side by side, zoomed", harness.Controller.Notice);
+
+        harness.Execute(ActionIds.DiffCycleLayout);
+
+        Assert.False(source.IsSideBySide);
+        Assert.Null(harness.Tab.View.DiffPane.Zoomed);
+        Assert.Equal("Unified", harness.Controller.Notice);
+    }
+
+    [Fact]
+    public async Task GivenANarrowPane_WhenCyclingToSideBySide_ThenTheNoticeNamesTheWidth()
+    {
+        using var harness = await DiffHarness.LoadAsync();
+        await harness.OpenAsync("a.txt");
+
+        harness.Execute(ActionIds.DiffCycleLayout);
+
+        Assert.Contains("80", harness.Controller.Notice, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task GivenANarrowPane_WhenTogglingSideBySide_ThenTheUnifiedRowsStayAndANoticeNamesTheWidth()
     {
         using var harness = await DiffHarness.LoadAsync();

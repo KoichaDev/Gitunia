@@ -9,6 +9,9 @@ public interface IPaneChrome
     /// <summary>Asks the views to lay out again after the pane arrangement changed.</summary>
     void Relayout();
 
+    /// <summary>Lays the views out before returning, for a caller that needs the new pane sizes at once.</summary>
+    void LayoutNow();
+
     /// <summary>Redraws the pane titles and the status bar after a pane changed on its own.</summary>
     void RefreshChrome();
 }

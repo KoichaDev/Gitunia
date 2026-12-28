@@ -328,6 +328,7 @@ public static class ActionCatalog
         ["diff.search-previous"] = "Previous diff search match",
         ["diff.toggle-ignore-whitespace"] = "Toggle ignoring whitespace changes in the diff",
         ["diff.toggle-side-by-side"] = "Toggle the side-by-side diff",
+        ["diff.cycle-layout"] = "Cycle the diff: unified, side by side, side by side zoomed",
         ["diff.toggle-whitespace"] = "Toggle whitespace marks in the diff",
         ["diff.reset-view"] = "Reset the diff view to the defaults for this repository",
         ["diff.scroll-left"] = "Scroll the diff text sideways to the left (word wrap off)",

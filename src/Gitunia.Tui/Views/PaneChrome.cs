@@ -34,5 +34,8 @@ public sealed class PaneChrome : IPaneChrome
     }
 
     /// <inheritdoc />
+    public void LayoutNow() => Window.Layout();
+
+    /// <inheritdoc />
     public void RefreshChrome() => RefreshRequested?.Invoke();
 }

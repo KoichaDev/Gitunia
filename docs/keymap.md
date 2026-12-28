@@ -367,6 +367,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vf` | Normal | `diff.toggle-whole-file` | Toggle showing whole files in the diff |
 | `<space>vi` | Normal | `diff.toggle-ignore-whitespace` | Toggle ignoring whitespace changes in the diff |
 | `<space>vs` | Normal | `diff.toggle-side-by-side` | Toggle the side-by-side diff |
+| `<space>vt` | Normal | `diff.cycle-layout` | Cycle the diff: unified, side by side, side by side zoomed |
 | `<space>vc` | Normal | `diff.toggle-whitespace` | Toggle whitespace marks in the diff |
 | `<space>vr` | Normal | `diff.reset-view` | Reset the diff view to the defaults for this repository |
 | `h` `Left` `zh` `z<Left>` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
@@ -398,6 +399,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vf` | Normal | `diff.toggle-whole-file` | Toggle showing whole files in the diff |
 | `<space>vi` | Normal | `diff.toggle-ignore-whitespace` | Toggle ignoring whitespace changes in the diff |
 | `<space>vs` | Normal | `diff.toggle-side-by-side` | Toggle the side-by-side diff |
+| `<space>vt` | Normal | `diff.cycle-layout` | Cycle the diff: unified, side by side, side by side zoomed |
 | `<space>vc` | Normal | `diff.toggle-whitespace` | Toggle whitespace marks in the diff |
 | `<space>vr` | Normal | `diff.reset-view` | Reset the diff view to the defaults for this repository |
 | `h` `Left` `zh` `z<Left>` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
@@ -441,6 +443,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>vf` | Normal | `diff.toggle-whole-file` | Toggle showing whole files in the diff |
 | `<space>vi` | Normal | `diff.toggle-ignore-whitespace` | Toggle ignoring whitespace changes in the diff |
 | `<space>vs` | Normal | `diff.toggle-side-by-side` | Toggle the side-by-side diff |
+| `<space>vt` | Normal | `diff.cycle-layout` | Cycle the diff: unified, side by side, side by side zoomed |
 | `<space>vc` | Normal | `diff.toggle-whitespace` | Toggle whitespace marks in the diff |
 | `<space>vr` | Normal | `diff.reset-view` | Reset the diff view to the defaults for this repository |
 | `h` `Left` `zh` `z<Left>` | Normal | `diff.scroll-left` | Scroll the diff text sideways to the left (word wrap off) |
