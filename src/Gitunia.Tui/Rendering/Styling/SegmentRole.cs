@@ -73,6 +73,9 @@ public enum SegmentRole
     /// <summary>A failure notice.</summary>
     Error,
 
+    /// <summary>The dot of a row marked for a bulk action.</summary>
+    Mark,
+
     /// <summary>A warning in a body row (not the status bar): yellow bold, the warning colour of the bar's notices.</summary>
     Warning,
 

@@ -72,7 +72,7 @@ public static class PromptPopupFrameBuilder
                 targets.Add(RowTarget(lines.Count, index, window.Highlight, width));
             }
 
-            lines.Add(rowLines[index]);
+            lines.Add(WithRedMark(rowLines[index], prompt, glyphs));
         }
 
         lines.Add(OverlayBox.Text(string.Empty, width, glyphs));
@@ -104,6 +104,33 @@ public static class PromptPopupFrameBuilder
         var mark = SidebarGlyphs.For(glyphs).Mark;
 
         return [.. prompt.Details.Select((row, index) => $"{(marked.Contains(index) ? mark : ' ')} {row}")];
+    }
+
+    // The rows are plain text to the filter list, so the dot of a marked row is coloured after they are drawn.
+    private static StyledLine WithRedMark(StyledLine line, PromptPopup prompt, GraphGlyphSet glyphs)
+    {
+        if (prompt.MarkedRows is null)
+        {
+            return line;
+        }
+
+        var mark = $"{SidebarGlyphs.For(glyphs).Mark} ";
+        List<StyledSegment> segments = [];
+        foreach (var segment in line.Segments)
+        {
+            var start = segment.Text.IndexOf(mark, StringComparison.Ordinal);
+            if (start < 0 || segment.Text.AsSpan(0, start).Trim().Length > 0)
+            {
+                segments.Add(segment);
+                continue;
+            }
+
+            segments.Add(segment with { Text = segment.Text[..start] });
+            segments.Add(segment with { Text = mark[..1], Role = SegmentRole.Mark });
+            segments.Add(segment with { Text = segment.Text[(start + 1)..] });
+        }
+
+        return line with { Segments = segments };
     }
 
     // The answering keys. The key of a one-key prompt's option has no action of its own: a click on it answers like

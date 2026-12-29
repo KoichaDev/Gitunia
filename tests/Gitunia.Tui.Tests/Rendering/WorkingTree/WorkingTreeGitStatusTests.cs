@@ -81,7 +81,8 @@ public class WorkingTreeGitStatusTests
     // The row without its padding and the conflict note, as "L path".
     private static string TextOf(WorkingTreeState tree, WorkingTreeSection section, int index)
     {
-        var text = WorkingTreePaneRenderer.RenderRow(tree, section, index, ListWidth, false, GraphGlyphSet.Unicode).Text.TrimEnd();
+        var text = WorkingTreePaneRenderer.RenderRow(tree, section, index, ListWidth, false, GraphGlyphSet.Unicode)
+            .Text[WorkingTreeRowRenderer.GutterColumns..].TrimEnd();
         var entries = section == WorkingTreeSection.Unstaged ? tree.Unstaged : tree.Staged;
         return entries[index].Kind == StatusEntryKind.Unmerged ? text[..text.IndexOf("  ", 2, StringComparison.Ordinal)] : text;
     }

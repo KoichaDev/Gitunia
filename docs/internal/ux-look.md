@@ -56,6 +56,7 @@ Colours are decided in one place: `PaletteTable` (`Gitunia.Tui.Views`) holds the
 | Loading | `Loading` / `StatusProgress` | info | faint / italic on the bar |
 | Link | `Link` | accent underline | underline |
 | Error | `Error` / `StatusError` | red bold | reverse underline |
+| Dot of a row marked for a bulk action | `Mark` | red bold | the dot itself |
 | Warning | `Warning` / `StatusWarning` | yellow bold | bold |
 | Success, notice | `StatusNotice` | green bold | plain (reverse when fresh) |
 

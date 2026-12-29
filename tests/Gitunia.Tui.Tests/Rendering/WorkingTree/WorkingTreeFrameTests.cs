@@ -39,15 +39,15 @@ public class WorkingTreeFrameTests
                 '\n',
                 "   1 repo",
                 "╭─ Unstaged 3 ────────────────┬─ Diff ─────────────────────── resolve ─ stage ─ view ▾ ──╮",
-                "│ ! src/merge.cs  both modif… │                                                          │",
-                "│ M src/app.cs                │                                                          │",
-                "│ ? notes.txt                 │                                                          │",
+                "│   ! src/merge.cs  both mod… │                                                          │",
+                "│   M src/app.cs              │                                                          │",
+                "│   ? notes.txt               │                                                          │",
                 "│                             │                                                          │",
                 "│                             │                                                          │",
                 "│                             │                                                          │",
                 "├─ Staged 2 ──────────────────┼─ Commit message ─────────────────────────────────────────┤",
-                "│ M README.md                 │ Press i or Enter to write the message, <space>c in the … │",
-                "│ R old name.txt -> new name… │                                                          │",
+                "│   M README.md               │ Press i or Enter to write the message, <space>c in the … │",
+                "│   R old name.txt -> new na… │                                                          │",
                 "│                             │                                                          │",
                 "│                             │                                                          │",
                 "│                             │ [ ] SignOff  [ ] No-Verify  [ ] Amend     Ctrl-g Commit  │",
@@ -66,8 +66,8 @@ public class WorkingTreeFrameTests
                 '\n',
                 "   1 repo",
                 "╭─ Staged 2 ───────────────────────────────────────────────────╮",
-                "│ M README.md                                                  │",
-                "│ R old name.txt -> new name.txt                               │",
+                "│   M README.md                                                │",
+                "│   R old name.txt -> new name.txt                             │",
                 "│                                                              │",
                 "│                                                              │",
                 "│                                                              │",
@@ -149,7 +149,7 @@ public class WorkingTreeFrameTests
 
         var selected = lines.Where(line => line.Segments.Any(segment => segment.Selection == SegmentSelection.Focused)).ToList();
         Assert.Single(selected);
-        Assert.Contains("R old name.txt -> new name", selected[0].Text, StringComparison.Ordinal);
+        Assert.Contains("R old name.txt -> new na", selected[0].Text, StringComparison.Ordinal);
     }
 
     [Fact]

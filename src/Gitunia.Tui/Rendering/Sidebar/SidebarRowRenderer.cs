@@ -42,13 +42,14 @@ public static class SidebarRowRenderer
         }
 
         return TreeRowRenderer.Leaf(
-            $"{indent}{(row.IsCurrent ? "*" : " ")}{(row.IsMarked ? sidebarGlyphs.Mark : ' ')}",
+            $"{indent}{(row.IsCurrent ? "*" : " ")}",
             row.ShortName ?? row.Label,
             LabelRole(row),
             ExtrasOf(row, sidebarGlyphs),
             width,
             glyphs.Ellipsis,
-            isSelected);
+            isSelected,
+            $"{(row.IsMarked ? sidebarGlyphs.Mark : ' ')}");
     }
 
     // A prefix folder: marker, name with a trailing slash (reads without colour) and its entry count.

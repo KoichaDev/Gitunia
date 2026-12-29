@@ -18,7 +18,7 @@ public class WorkingTreeJumpTests
     {
         var line = WorkingTreeRowRenderer.Render(Modified("src/parser.cs"), WorkingTreeSection.Unstaged, 30, false, GraphGlyphSet.Unicode, new JumpLabel(0, 4, 6, 'k'));
 
-        Assert.StartsWith("M src/parserk", line.Text, StringComparison.Ordinal);
+        Assert.StartsWith("  M src/parserk", line.Text, StringComparison.Ordinal);
         Assert.Equal(30, TextWidth.Of(line.Text));
     }
 
@@ -34,7 +34,7 @@ public class WorkingTreeJumpTests
         Assert.Equal("a/one.cs", unstaged.TextOf(0));
         Assert.Equal(2, staged.Count);
         Assert.Equal("old.cs -> new.cs", staged.TextOf(0));
-        Assert.Equal(18, staged.ColumnsOf(0));
+        Assert.Equal(16, staged.ColumnsOf(0));
     }
 
     [Fact]
@@ -70,8 +70,8 @@ public class WorkingTreeJumpTests
             null,
             FilePathStyle.NameFirst);
 
-        Assert.StartsWith(rows.TextOf(0) + "  both modified", drawn.Text[2..], StringComparison.Ordinal);
-        Assert.Equal(width - 2 - WorkingTreeRowRenderer.ConflictColumns(entry), rows.ColumnsOf(0));
+        Assert.StartsWith(rows.TextOf(0) + "  both modified", drawn.Text[4..], StringComparison.Ordinal);
+        Assert.Equal(width - 4 - WorkingTreeRowRenderer.ConflictColumns(entry), rows.ColumnsOf(0));
     }
 
     [Fact]

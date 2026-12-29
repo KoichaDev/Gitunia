@@ -21,7 +21,7 @@ public class WorkingTreePathStyleTests
     {
         var line = Render(Modified(Deep), 70);
 
-        Assert.StartsWith("M WorkingTreeRowRenderer.cs  src/Gitunia.Tui/Render", line.Text, StringComparison.Ordinal);
+        Assert.StartsWith("  M WorkingTreeRowRenderer.cs  src/Gitunia.Tui/Render", line.Text, StringComparison.Ordinal);
         Assert.Contains(
             line.Segments,
             segment => segment.Role == SegmentRole.Faint
@@ -32,7 +32,7 @@ public class WorkingTreePathStyleTests
     [InlineData(50)]
     [InlineData(40)]
     [InlineData(32)]
-    [InlineData(28)]
+    [InlineData(30)]
     public void GivenNarrowerLists_WhenRendering_ThenTheNameIsNeverCutAndTheRowKeepsItsWidth(int width)
     {
         var line = Render(Modified(Deep), width);
@@ -51,7 +51,7 @@ public class WorkingTreePathStyleTests
             false,
             GraphGlyphSet.Unicode);
 
-        Assert.StartsWith($"M {Deep}", line.Text, StringComparison.Ordinal);
+        Assert.StartsWith($"  M {Deep}", line.Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class WorkingTreePathStyleTests
             null,
             FilePathStyle.NameFirst);
 
-        Assert.StartsWith("R new.cs  src <- old.cs", line.Text, StringComparison.Ordinal);
+        Assert.StartsWith("  R new.cs  src <- old.cs", line.Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class WorkingTreePathStyleTests
         var line = Render(Conflict(Deep), 50);
 
         Assert.EndsWith("both modified", line.Text.TrimEnd(), StringComparison.Ordinal);
-        Assert.StartsWith("! WorkingTreeRowRenderer.cs", line.Text, StringComparison.Ordinal);
+        Assert.StartsWith("  ! WorkingTreeRowRenderer.cs", line.Text, StringComparison.Ordinal);
         Assert.Equal(50, TextWidth.Of(line.Text));
     }
 
@@ -84,7 +84,7 @@ public class WorkingTreePathStyleTests
     {
         var line = Render(Modified("dir/a\uD800b.cs"), 40);
 
-        Assert.StartsWith("M a�b.cs  dir", line.Text, StringComparison.Ordinal);
+        Assert.StartsWith("  M a�b.cs  dir", line.Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public class WorkingTreePathStyleTests
             null,
             FilePathStyle.NameFirst);
 
-        Assert.StartsWith("M WorkingTreeRowRenderer.cs  src/", line.Text, StringComparison.Ordinal);
+        Assert.StartsWith("  M WorkingTreeRowRenderer.cs  src/", line.Text, StringComparison.Ordinal);
     }
 
     [Fact]

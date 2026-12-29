@@ -11,11 +11,14 @@ using Gitunia.Tui.Rendering.Styling;
 
 namespace Gitunia.Tui.Rendering.WorkingTree;
 
-/// <summary>Draws one file of the Unstaged or Staged list: its status letter, the mark of a marked file and its path (a
-/// rename as <c>old -&gt; new</c>).</summary>
+/// <summary>Draws one row of the Unstaged or Staged list: the gutter that holds the dot of a marked file, then its status
+/// letter and path (a rename as <c>old -&gt; new</c>).</summary>
 public static class WorkingTreeRowRenderer
 {
-    /// <summary>Columns the status letter and the blank (or mark) after it take before the path.</summary>
+    /// <summary>Columns at the left of every row for the dot of a marked file and the blank after it.</summary>
+    public const int GutterColumns = 2;
+
+    /// <summary>Columns the status letter and the blank after it take before the path.</summary>
     public const int MarkColumns = 2;
 
     private const string ConflictMark = "!";
@@ -44,7 +47,8 @@ public static class WorkingTreeRowRenderer
     {
         var mark = MarkOf(entry, section);
         var builder = new LineBuilder(width, glyphs.Ellipsis);
-        builder.Append(mark, RoleOf(mark)).Append(Separator(isMarked, glyphs), SegmentRole.Plain);
+        AppendGutter(builder, isMarked, glyphs);
+        builder.Append(mark, RoleOf(mark)).Append(" ", SegmentRole.Plain);
         var conflict = ConflictSuffix(entry);
         if (jump is { } target)
         {
@@ -96,8 +100,9 @@ public static class WorkingTreeRowRenderer
     {
         var mark = MarkOf(entry, section);
         var builder = new LineBuilder(width, glyphs.Ellipsis);
+        AppendGutter(builder, isMarked, glyphs);
         builder.Append(TreeRowText.Indent(row.Depth), SegmentRole.Plain);
-        builder.Append(mark, RoleOf(mark)).Append(Separator(isMarked, glyphs), SegmentRole.Plain);
+        builder.Append(mark, RoleOf(mark)).Append(" ", SegmentRole.Plain);
         var conflict = ConflictSuffix(entry);
         var name = TreeName(entry, row, section);
         var columns = Math.Max(0, builder.Remaining - TextWidth.Of(conflict));
@@ -133,6 +138,7 @@ public static class WorkingTreeRowRenderer
         JumpLabel? jump = null)
     {
         var builder = new LineBuilder(width, glyphs.Ellipsis);
+        AppendGutter(builder, false, glyphs);
         builder.Append(TreeRowText.Indent(row.Depth), SegmentRole.Plain);
         var name = FolderText(row);
         if (jump is { } target)
@@ -233,8 +239,11 @@ public static class WorkingTreeRowRenderer
     /// <summary>The text with every lone surrogate replaced by the replacement character, so a terminal never gets a broken string.</summary>
     public static string Printable(string text) => PrintableText.Of(text);
 
-    private static string Separator(bool isMarked, GraphGlyphSet glyphs) =>
-        isMarked ? SidebarGlyphs.For(glyphs).Mark.ToString() : " ";
+    private static void AppendGutter(LineBuilder builder, bool isMarked, GraphGlyphSet glyphs)
+    {
+        var dot = isMarked ? SidebarGlyphs.For(glyphs).Mark : ' ';
+        builder.Append(dot.ToString(), SegmentRole.Mark).Append(" ", SegmentRole.Plain);
+    }
 
     private static SegmentRole RoleOf(string mark) => mark switch
     {

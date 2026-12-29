@@ -7,7 +7,8 @@ using Gitunia.Tui.Rendering.Styling;
 
 namespace Gitunia.Tui.Rendering.WorkingTree;
 
-/// <summary>The files of one Changes view list as quick-jump rows: the path (a rename as old and new), after the status letter.</summary>
+/// <summary>The files of one Changes view list as quick-jump rows: the path (a rename as old and new), after the gutter and
+/// the status letter.</summary>
 /// <param name="tree">The working tree, null while it is not loaded.</param>
 /// <param name="section">The list.</param>
 /// <param name="width">Columns of the list's text area.</param>
@@ -41,10 +42,11 @@ public sealed class WorkingTreeJumpRows(
         return WorkingTreeRowRenderer.PathLayoutText(EntryOf(row), section, pathStyle, ColumnsOf(row), ellipsis);
     }
 
-    /// <summary>The columns left for the path: the text area less the indent, the mark and a conflicted row's conflict
-    /// text.</summary>
+    /// <summary>The columns left for the path: the text area less the gutter, the indent, the status letter and a
+    /// conflicted row's conflict text.</summary>
     public int ColumnsOf(int row)
     {
+        var room = width - WorkingTreeRowRenderer.GutterColumns;
         if (tree!.RowsOf(section) is { IsTree: true } rows)
         {
             var found = rows[row];
@@ -52,16 +54,16 @@ public sealed class WorkingTreeJumpRows(
 
             if (found.IsFolder)
             {
-                return Math.Max(0, width - indent);
+                return Math.Max(0, room - indent);
             }
 
             var conflict = WorkingTreeRowRenderer.ConflictColumns(EntryOf(row));
-            return Math.Max(0, width - indent - WorkingTreeRowRenderer.MarkColumns - conflict);
+            return Math.Max(0, room - indent - WorkingTreeRowRenderer.MarkColumns - conflict);
         }
 
         return Math.Max(
             0,
-            width - WorkingTreeRowRenderer.MarkColumns - WorkingTreeRowRenderer.ConflictColumns(EntryOf(row)));
+            room - WorkingTreeRowRenderer.MarkColumns - WorkingTreeRowRenderer.ConflictColumns(EntryOf(row)));
     }
 
     // The file of a row; a folder row has none.

@@ -51,15 +51,17 @@ public static class TreeRowRenderer
         IReadOnlyList<SidebarExtra> extras,
         int width,
         string ellipsis,
-        bool isSelected)
+        bool isSelected,
+        string mark = "")
     {
         var extrasWidth = extras.Sum(extra => 1 + TextWidth.Of(extra.Text));
-        var available = width - TextWidth.Of(prefix);
+        var available = width - TextWidth.Of(prefix) - TextWidth.Of(mark);
         var labelBudget = Math.Max(
             Math.Min(TextWidth.Of(label), Math.Max(MinimumLabelWidth, available / 2)),
             available - extrasWidth);
         var builder = new LineBuilder(width, ellipsis)
             .Append(prefix, SegmentRole.Plain)
+            .Append(mark, SegmentRole.Mark)
             .Append(TextWidth.FitMiddle(label, labelBudget, ellipsis), labelRole);
 
         // The last extra takes what is left, cut in the middle.

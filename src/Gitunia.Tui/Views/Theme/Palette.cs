@@ -348,6 +348,7 @@ public static class Palette
                     TextStyle.Bold,
                     true),
             SegmentRole.Error => new RoleAppearance(colors.Bad, Color.None, colors.ErrorStyle, false),
+            SegmentRole.Mark => new RoleAppearance(colors.Bad, Color.None, TextStyle.Bold, false),
             SegmentRole.Warning => new RoleAppearance(colors.Warn, Color.None, colors.WarnStyle, false),
             SegmentRole.SearchMatch => new RoleAppearance(colors.MatchForeground, colors.MatchBackground, colors.MatchStyle, true),
             SegmentRole.Heading => new RoleAppearance(colors.Accent, Color.None, TextStyle.Bold, false),
