@@ -9,6 +9,7 @@ using Gitunia.Core.Text;
 using Gitunia.Git.Rebase;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Panes;
+using Gitunia.Tui.Rendering.Sidebar;
 using Gitunia.Tui.Rendering.Styling;
 
 namespace Gitunia.Tui.Rendering.Overlays;
@@ -39,6 +40,7 @@ public static partial class RebaseEditorFrameBuilder
         new("squash", DefaultMouseMap.RebaseSquashButton),
         new("fixup", DefaultMouseMap.RebaseFixupButton),
         new("drop", DefaultMouseMap.RebaseDropButton),
+        new("mark", DefaultMouseMap.RebaseMarkButton),
         new("move up", DefaultMouseMap.RebaseMoveUpButton),
         new("move down", DefaultMouseMap.RebaseMoveDownButton),
         new("start", DefaultMouseMap.RebaseStartButton),
@@ -134,7 +136,9 @@ public static partial class RebaseEditorFrameBuilder
         };
         for (var offset = 0; offset < window.RowCount && window.Top + offset < state.Rows.Count; offset++)
         {
-            lines.Add(RowLine(state.Rows[window.Top + offset], width, glyphs, window.Top + offset == window.Selected));
+            var row = state.Rows[window.Top + offset];
+            var isSelected = window.Top + offset == window.Selected;
+            lines.Add(RowLine(row, width, glyphs, isSelected, state.IsMarked(row)));
         }
 
         while (lines.Count < ListStartLine + window.RowCount)
@@ -190,25 +194,43 @@ public static partial class RebaseEditorFrameBuilder
         return new OverlayFrame((screenWidth - width) / 2, 1, lines);
     }
 
-    private static StyledLine RowLine(RebaseEditorRow row, int width, GraphGlyphSet glyphs, bool isSelected)
+    // The mark has its own two columns at the left of every row, so the text does not jump when a row is marked.
+    private static StyledLine RowLine(
+        RebaseEditorRow row,
+        int width,
+        GraphGlyphSet glyphs,
+        bool isSelected,
+        bool isMarked)
     {
         var action = ActionWord(row.Action).PadRight(ActionColumnWidth);
         if (row.IsStructure)
         {
-            return OverlayBox.TwoColumns(
-                $"{action} {row.Hash}",
-                string.Empty,
-                width,
-                glyphs,
-                SegmentRole.Faint,
-                SegmentRole.Faint,
-                isSelected);
+            return MarkedRow($"{action} {row.Hash}", width, glyphs, SegmentRole.Faint, isSelected, isMarked);
         }
 
         var hash = ShortHash.Of(row.Hash);
         var role = row.Action == RebaseTodoAction.Drop ? SegmentRole.Faint : SegmentRole.Plain;
         var text = $"{action} {hash} {row.ShownSubject}";
-        return OverlayBox.TwoColumns(text, string.Empty, width, glyphs, role, role, isSelected);
+
+        return MarkedRow(text, width, glyphs, role, isSelected, isMarked);
+    }
+
+    private static StyledLine MarkedRow(
+        string text,
+        int width,
+        GraphGlyphSet glyphs,
+        SegmentRole role,
+        bool isSelected,
+        bool isMarked)
+    {
+        var dot = isMarked ? SidebarGlyphs.For(glyphs).Mark : ' ';
+        var inner = OverlayBox.InnerWidth(width);
+        var builder = new LineBuilder(inner, glyphs.Ellipsis)
+            .Append(dot.ToString(), SegmentRole.Mark)
+            .Append(" ", role)
+            .Append(TextWidth.Fit(text, Math.Max(0, inner - 4), glyphs.Ellipsis), role);
+
+        return OverlayBox.Wrap(builder.Build(), glyphs, isSelected);
     }
 
     // The chips name the actions; the move keys have none, so the position row names them.
@@ -232,11 +254,20 @@ public static partial class RebaseEditorFrameBuilder
         var position = state.Rows.Count == 0 ? 0 : Math.Clamp(state.SelectedIndex, 0, state.Rows.Count - 1) + 1;
         var text = string.Create(
             CultureInfo.InvariantCulture,
-            $"{position}/{state.Rows.Count}  {state.KeptCount} kept  {state.DroppedCount} dropped  {Modified(state)}");
+            $"{position}/{state.Rows.Count}  {state.KeptCount} kept  {state.DroppedCount} dropped  {Status(state)}");
         return OverlayBox.Bar(HintSet.ForRebaseList(), targets, line, width, glyphs, text.TrimEnd());
     }
 
-    private static string Modified(RebaseEditorState state) => state.IsModified ? "edited" : "not edited";
+    // The marks matter more than the edit state while there are any, and the footer has room for one of them.
+    private static string Status(RebaseEditorState state)
+    {
+        if (state.Marked.Count > 0)
+        {
+            return $"{state.Marked.Count} marked";
+        }
+
+        return state.IsModified ? "edited" : "not edited";
+    }
 
     private static string ActionWord(RebaseTodoAction action) => action switch
     {

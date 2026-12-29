@@ -410,9 +410,16 @@ public static partial class HintSet
             ActionIds.RebaseEditorFixup,
             ActionIds.RebaseEditorDrop,
         ]),
+        new("Tab", HintVerb.Mark, [ActionIds.MarkToggle]),
         new("J/K", "reorder", [ActionIds.RebaseEditorMoveDown, ActionIds.RebaseEditorMoveUp]),
         new("Enter", HintVerb.Start, [ActionIds.RebaseEditorStart]),
         new("Esc", HintVerb.Cancel, [ActionIds.NavigateBack]),
+    ];
+
+    private static readonly ImmutableArray<KeyHint> RebaseEditorMarked =
+    [
+        .. RebaseEditor.Where(hint => hint.Description != HintVerb.Cancel),
+        new("Esc", HintVerb.Clear, [ActionIds.NavigateBack]),
     ];
 
     // First in the conflict editor's sets, so a narrow bar keeps the way to everything else.

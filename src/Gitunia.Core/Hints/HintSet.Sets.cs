@@ -60,7 +60,8 @@ public static partial class HintSet
         [new KeyHint($"Lines {range.Label}", "history", []), .. FileHistory];
 
     /// <summary>The hints while the rebase todo editor is open.</summary>
-    public static IReadOnlyList<KeyHint> ForRebaseEditor() => RebaseEditor;
+    public static IReadOnlyList<KeyHint> ForRebaseEditor(bool hasMarks = false) =>
+        hasMarks ? RebaseEditorMarked : RebaseEditor;
 
     /// <summary>The keys of the rebase todo editor that none of its chips names: the footer of its list.</summary>
     public static IReadOnlyList<KeyHint> ForRebaseList() => RebaseList;

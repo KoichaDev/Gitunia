@@ -171,7 +171,7 @@ public static class RebaseEditorReducer
 
         return state.Edit is null
             ? InList(session, state, pressed, context)
-            : InMessage(session, state, pressed.Action);
+            : InMessage(session, state, pressed.Action, context);
     }
 
     private static RebaseEditorUpdate InList(
@@ -182,9 +182,20 @@ public static class RebaseEditorReducer
     {
         var action = pressed.Action;
         var count = Math.Max(1, pressed.Count ?? 1);
+        var isBack = action == ActionIds.Cancel || action == ActionIds.NavigateBack;
+        if (isBack && state.Marked.Count > 0)
+        {
+            return With(session, state.ClearMarks());
+        }
+
         if (action == ActionIds.Cancel || action == ActionIds.NavigateBack || action == ActionIds.AppQuit)
         {
             return RequestClose(session, state);
+        }
+
+        if (action == ActionIds.MarkToggle)
+        {
+            return With(session, state.ToggleMark());
         }
 
         if (action == ActionIds.RebaseEditorPick)
@@ -219,7 +230,7 @@ public static class RebaseEditorReducer
 
         if (action == ActionIds.RebaseEditorReword)
         {
-            return BeginReword(session, state, context);
+            return Reword(session, state, context);
         }
 
         if (action == ActionIds.RebaseEditorStart)
@@ -238,7 +249,11 @@ public static class RebaseEditorReducer
         return moves ? With(session, state.MoveTo(target)) : Done(session);
     }
 
-    private static RebaseEditorUpdate InMessage(RebaseEditorSession session, RebaseEditorState state, ActionId action)
+    private static RebaseEditorUpdate InMessage(
+        RebaseEditorSession session,
+        RebaseEditorState state,
+        ActionId action,
+        RebaseEditorContext context)
     {
         if (action == ActionIds.RebaseEditorMessageSave)
         {
@@ -247,7 +262,7 @@ public static class RebaseEditorReducer
                 return Done(session, Post(BlankMessageNotice));
             }
 
-            return Done(session with { Editor = state.SaveEdit() }, new SetKeyModeEffect(KeyMode.Normal));
+            return Saved(session, state.SaveEdit(), context);
         }
 
         if (action == ActionIds.RebaseEditorMessageNewLine)
@@ -323,6 +338,40 @@ public static class RebaseEditorReducer
         var closed = session with { Editor = null, Generation = session.Generation + 1 };
 
         return session.IsEditingMessage ? Done(closed, new SetKeyModeEffect(KeyMode.Normal)) : Done(closed);
+    }
+
+    // With marks the reword goes through them in replay order, one message editor each.
+    private static RebaseEditorUpdate Reword(
+        RebaseEditorSession session,
+        RebaseEditorState state,
+        RebaseEditorContext context)
+    {
+        if (session.IsReading || state.FirstMarkedIndex is not { } index)
+        {
+            return BeginReword(session, state, context);
+        }
+
+        var queued = state.MoveTo(index) with { IsRewordingMarked = true };
+
+        return BeginReword(session with { Editor = queued }, queued, context);
+    }
+
+    // A saved message ends the Insert mode, or opens the next marked commit.
+    private static RebaseEditorUpdate Saved(
+        RebaseEditorSession session,
+        RebaseEditorState saved,
+        RebaseEditorContext context)
+    {
+        var next = session with { Editor = saved };
+        var normal = new SetKeyModeEffect(KeyMode.Normal);
+        if (!saved.IsRewordingMarked || saved.FirstMarkedIndex is null)
+        {
+            return Done(next with { Editor = saved with { IsRewordingMarked = false } }, normal);
+        }
+
+        var following = Reword(next, saved, context);
+
+        return following with { Effects = [normal, .. following.Effects] };
     }
 
     // The editor starts with the commit's full message, not only its subject, so the body is not lost by a reword.

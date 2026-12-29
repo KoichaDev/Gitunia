@@ -72,7 +72,7 @@ public class RebaseEditorFrameBuilderTests
         var frame = RebaseEditorFrameBuilder.Build(State(2), 80, 24, GraphGlyphSet.Unicode);
 
         var chipRows = frame!.Lines.Skip(frame.Height - 4).Take(2).ToList();
-        const string firstRow = "p pick  r reword  s squash  f fixup  d drop  K move up  J move down";
+        const string firstRow = "p pick  r reword  s squash  f fixup  d drop  Tab mark  K move up  J move down";
         const string secondRow = "Enter start  Esc cancel";
         Assert.Contains(firstRow, chipRows[0].Text, StringComparison.Ordinal);
         Assert.Contains(secondRow, chipRows[1].Text, StringComparison.Ordinal);

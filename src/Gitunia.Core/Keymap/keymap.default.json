@@ -187,6 +187,7 @@
   { "action": "rebase-editor.move-up", "view": "RebaseEditor", "modes": ["Normal"], "keys": ["K", "Alt-k", "Alt-Up"] },
   { "action": "rebase-editor.move-down", "view": "RebaseEditor", "modes": ["Normal"], "keys": ["J", "Alt-j", "Alt-Down"] },
   { "action": "rebase-editor.start", "view": "RebaseEditor", "modes": ["Normal"], "keys": ["Enter"] },
+  { "action": "mark.toggle", "view": "RebaseEditor", "modes": ["Normal"], "keys": ["Tab"] },
   { "action": "navigate.back", "view": "RebaseEditor", "modes": ["Normal"], "keys": ["Esc", "h", "Left"] },
   { "action": "rebase-editor.message-newline", "view": "RebaseEditor", "modes": ["Insert"], "keys": ["Enter"] },
   { "action": "rebase-editor.message-save", "view": "RebaseEditor", "modes": ["Insert"], "keys": ["Ctrl-g"] },

@@ -183,6 +183,9 @@ public static class DefaultMouseMap
 
     public const string RebaseCancelButton = "RebaseButton.Cancel";
 
+    /// <summary>The <c>Tab mark</c> chip of the rebase todo.</summary>
+    public const string RebaseMarkButton = "RebaseButton.Mark";
+
     /// <summary>The setting row, the <c>[+]</c> marker and the <c>[x]</c> marker of the settings screen (#523):
     /// each is a view of its own, a click runs the action its key runs on the row the click selected.</summary>
     public const string SettingsEditButton = "SettingsButton.Edit";
@@ -255,6 +258,7 @@ public static class DefaultMouseMap
         RebaseSquashButton,
         RebaseFixupButton,
         RebaseDropButton,
+        RebaseMarkButton,
         RebaseMoveUpButton,
         RebaseMoveDownButton,
         RebaseStartButton,
@@ -391,6 +395,7 @@ public static class DefaultMouseMap
         new(RebaseMoveDownButton, MouseGesture.Click, ActionIds.RebaseEditorMoveDown),
         new(RebaseStartButton, MouseGesture.Click, ActionIds.RebaseEditorStart),
         new(RebaseCancelButton, MouseGesture.Click, ActionIds.NavigateBack),
+        new(RebaseMarkButton, MouseGesture.Click, ActionIds.MarkToggle),
         new(DefaultKeymap.ConflictSideView, MouseGesture.WheelUp, ActionIds.ListUp, WheelLines),
         new(DefaultKeymap.ConflictSideView, MouseGesture.WheelDown, ActionIds.ListDown, WheelLines),
         new(DefaultKeymap.ConflictSideView, MouseGesture.DragStart, ActionIds.VisualToggle),

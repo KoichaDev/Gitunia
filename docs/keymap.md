@@ -497,6 +497,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `K` `Alt-k` `Alt-Up` | Normal | `rebase-editor.move-up` | Rebase todo: replay the commit earlier (move it up) |
 | `J` `Alt-j` `Alt-Down` | Normal | `rebase-editor.move-down` | Rebase todo: replay the commit later (move it down) |
 | `Enter` | Normal | `rebase-editor.start` | Rebase todo: start the rebase (asks first) |
+| `Tab` | Normal | `mark.toggle` | Mark or unmark the row (Esc clears the marks) |
 | `Esc` `h` `Left` | Normal | `navigate.back` | Go back |
 | `Enter` | Insert | `rebase-editor.message-newline` | Rebase todo: new line in the message |
 | `Ctrl-g` | Insert | `rebase-editor.message-save` | Rebase todo: keep the edited message |

@@ -50,7 +50,12 @@ public sealed class StatusHints(
 
         if (editors.Rebase.IsOpen)
         {
-            return editors.Rebase.IsEditingMessage ? HintSet.ForRebaseMessage() : HintSet.ForRebaseEditor();
+            if (editors.Rebase.IsEditingMessage)
+            {
+                return HintSet.ForRebaseMessage();
+            }
+
+            return HintSet.ForRebaseEditor(editors.Rebase.State is { Marked.Count: > 0 });
         }
 
         if (screens.FileHistory.IsOpen)

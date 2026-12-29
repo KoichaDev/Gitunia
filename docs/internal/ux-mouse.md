@@ -92,6 +92,7 @@ Views inherit like in the keymap: `Lists` covers Graph, Detail, Sidebar, Diff, t
 | RebaseButton.Squash | Click | `rebase-editor.squash` | Chip `s squash` |
 | RebaseButton.Fixup | Click | `rebase-editor.fixup` | Chip `f fixup` |
 | RebaseButton.Drop | Click | `rebase-editor.drop` | Chip `d drop` |
+| RebaseButton.Mark | Click | `mark.toggle` | Chip `Tab mark`: marks or unmarks the highlighted commit and moves down |
 | RebaseButton.Up | Click | `rebase-editor.move-up` | Chip `K move up` |
 | RebaseButton.Down | Click | `rebase-editor.move-down` | Chip `J move down` |
 | RebaseButton.Start | Click | `rebase-editor.start` | Chip `Enter start`: asks the Confirm (its `y` and `n` rows are the `ConfirmButton.Yes` and `ConfirmButton.No` views) |

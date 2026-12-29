@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Gitunia.Core.Editing;
 using Gitunia.Core.Lists;
 using Gitunia.Core.Text;
@@ -35,6 +36,15 @@ public sealed record RebaseEditorState(
     bool IsDiscardPending = false,
     IReadOnlyDictionary<string, string>? Drafts = null)
 {
+    /// <summary>
+    /// The hashes of the commits marked with <c>Tab</c>. They are the editor's own, not the tab's marks: the rows live
+    /// only as long as the editor does.
+    /// </summary>
+    public ImmutableHashSet<string> Marked { get; init; } = [];
+
+    /// <summary>True while the marked commits are reworded one after the other.</summary>
+    public bool IsRewordingMarked { get; init; }
+
     /// <summary>The state for a freshly read range: every commit is a pick.</summary>
     public static RebaseEditorState Create(
         TabId tabId,
@@ -101,20 +111,69 @@ public sealed record RebaseEditorState(
                 row.Argument)),
         ];
 
+    /// <summary>The row of the first marked commit in replay order, null when nothing is marked.</summary>
+    public int? FirstMarkedIndex
+    {
+        get
+        {
+            for (var index = 0; index < Rows.Count; index++)
+            {
+                if (IsMarked(Rows[index]))
+                {
+                    return index;
+                }
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>True when the row is a marked commit.</summary>
+    public bool IsMarked(RebaseEditorRow row) => row.IsEditable && Marked.Contains(row.Hash);
+
+    /// <summary>Marks or unmarks the highlighted commit and moves down; a merge, label or reset is only passed.</summary>
+    public RebaseEditorState ToggleMark()
+    {
+        if (Selected is not { } row)
+        {
+            return this;
+        }
+
+        var marked = Marked;
+        if (row.IsEditable)
+        {
+            marked = Marked.Contains(row.Hash) ? Marked.Remove(row.Hash) : Marked.Add(row.Hash);
+        }
+
+        return MoveTo(SelectedIndex + 1) with { Marked = marked };
+    }
+
+    /// <summary>Forgets the marks.</summary>
+    public RebaseEditorState ClearMarks() =>
+        this with { Marked = [], IsRewordingMarked = false, IsDiscardPending = false };
+
     /// <summary>Moves the highlight to <paramref name="index"/>, clamped to the rows.</summary>
     public RebaseEditorState MoveTo(int index) =>
         this with
         {
             SelectedIndex = ListViewport.ClampIndex(index, Rows.Count),
             IsDiscardPending = false,
+            IsRewordingMarked = false,
         };
 
     /// <summary>
-    /// Moves the highlighted commit <paramref name="delta"/> rows, -1 replaying it earlier (up) and 1 later (down),
+    /// Moves the marked commits, each by one row per step, so the gaps between them stay; they stop when the first
+    /// (up) or last (down) of them is at the end. The highlight stays on the row it was on. With no marks it moves
+    /// the highlighted commit <paramref name="delta"/> rows, -1 replaying it earlier (up) and 1 later (down),
     /// stopping at the ends; the highlight follows the commit. At an end nothing moves.
     /// </summary>
     public RebaseEditorState MoveRow(int delta)
     {
+        if (Marked.Count > 0)
+        {
+            return MoveMarked(delta);
+        }
+
         if (Rows.Count == 0 || SelectedIndex < 0 || SelectedIndex >= Rows.Count)
         {
             return this;
@@ -133,10 +192,25 @@ public sealed record RebaseEditorState(
         return this with { Rows = rows, SelectedIndex = target, IsDiscardPending = false };
     }
 
-    /// <summary>Sets the action of the highlighted commit; a reword needs a message (<see cref="SaveEdit"/>).</summary>
+    /// <summary>
+    /// Sets the action of the marked commits and clears the marks, or of the highlighted commit when nothing is marked;
+    /// a reword needs a message (<see cref="SaveEdit"/>).
+    /// </summary>
     public RebaseEditorState SetAction(RebaseTodoAction action)
     {
-        if (Selected is not { IsEditable: true } row || action == RebaseTodoAction.Reword)
+        if (action == RebaseTodoAction.Reword)
+        {
+            return this;
+        }
+
+        if (Marked.Count > 0)
+        {
+            var changed = Rows.Select(candidate => IsMarked(candidate) ? candidate with { Action = action } : candidate);
+
+            return ClearMarks() with { Rows = [.. changed] };
+        }
+
+        if (Selected is not { IsEditable: true } row)
         {
             return this;
         }
@@ -182,7 +256,7 @@ public sealed record RebaseEditorState(
             drafts.Remove(edit.Hash);
         }
 
-        return this with { Edit = null, Drafts = drafts };
+        return this with { Edit = null, Drafts = drafts, IsRewordingMarked = false };
     }
 
     /// <summary>
@@ -205,11 +279,47 @@ public sealed record RebaseEditorState(
         var rows = Rows.ToList();
         rows[index] = rows[index] with { Action = RebaseTodoAction.Reword, Message = edit.Editor.Text.TrimEnd() };
         var drafts = Drafts?.Where(draft => draft.Key != edit.Hash).ToDictionary() ?? [];
-        return this with { Rows = rows, Edit = null, Drafts = drafts };
+        return this with { Rows = rows, Edit = null, Drafts = drafts, Marked = Marked.Remove(edit.Hash) };
     }
 
     /// <summary>Remembers that the user asked to close an edited todo; the next close really closes.</summary>
     public RebaseEditorState AskDiscard() => this with { IsDiscardPending = true };
+
+    // One step at a time: walking from the edge the rows move towards keeps adjacent marks in their order.
+    private RebaseEditorState MoveMarked(int delta)
+    {
+        var rows = Rows.ToList();
+        var selected = SelectedIndex;
+        var step = Math.Sign(delta);
+        var edge = step < 0 ? 0 : rows.Count - 1;
+        for (var moved = 0; moved < Math.Abs(delta) && !IsMarked(rows[edge]); moved++)
+        {
+            for (var offset = 1; offset < rows.Count; offset++)
+            {
+                var index = step < 0 ? offset : rows.Count - 1 - offset;
+                if (!IsMarked(rows[index]))
+                {
+                    continue;
+                }
+
+                var target = index + step;
+                (rows[index], rows[target]) = (rows[target], rows[index]);
+                selected = Swapped(selected, index, target);
+            }
+        }
+
+        return this with { Rows = rows, SelectedIndex = selected, IsDiscardPending = false };
+    }
+
+    private static int Swapped(int selected, int first, int second)
+    {
+        if (selected == first)
+        {
+            return second;
+        }
+
+        return selected == second ? first : selected;
+    }
 
     // What the engine would get: a message only counts for a reword, so a kept but unused message is no edit.
     private static RebaseEditorRow Effective(RebaseEditorRow row) =>
