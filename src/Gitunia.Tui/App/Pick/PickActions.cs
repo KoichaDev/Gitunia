@@ -73,7 +73,7 @@ public sealed class PickActions(Dispatcher host, IPickSelectionSource selection)
         }
 
         var current = selection.Current();
-        host.Dispatch(new PickRequested(tabId, kind.Value, new PickTarget(current.RowKind, [.. current.Hashes])));
+        host.Dispatch(new PickRequested(tabId, kind.Value, new PickTarget(current.RowKind, [.. current.Hashes], current.FromMarks)));
 
         // The range ends once the action took it: when a refusal came back instead, it stays.
         if (host.Workspace.FindTab(tabId)?.Running.IsRunning(RunningOperationKind.Pick) == true)

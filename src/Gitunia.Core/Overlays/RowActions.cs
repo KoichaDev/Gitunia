@@ -115,6 +115,7 @@ public static class RowActions
         ActionIds.TagPush,
         ActionIds.TagDeleteRemote,
         .. Integrate,
+        ActionIds.MarkToggle,
         ActionIds.RebaseFixup,
         ActionIds.RebaseReword,
         ActionIds.RebaseDrop,

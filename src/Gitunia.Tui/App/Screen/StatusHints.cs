@@ -199,6 +199,11 @@ public sealed class StatusHints(
         }
 
         var focused = tab.View.FocusedPane;
+        if (tab.Marks.Kind == MarkKind.Commit)
+        {
+            return focused == PaneKind.Graph ? HintSet.ForGraphMarked() : null;
+        }
+
         var section = WorkingMarks.SectionOf(tab.Marks.Kind);
         if (section is null)
         {

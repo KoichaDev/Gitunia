@@ -74,7 +74,9 @@ public class UncommittedChangesTests
     [Fact]
     public void GivenEveryActionOfACommitRowMenu_WhenOnTheRow_ThenItIsRefusedOrOpensTheChangesView()
     {
+        // Mark passes through on the row, so Tab goes on to the next pane.
         var unhandled = Core.Overlays.RowActions.OfGraphRowFor(true, true)
+            .Where(action => action != ActionIds.MarkToggle)
             .Where(action => !LeadingRow.Refuses(action) && !LeadingRow.Opens(action));
 
         Assert.Empty(unhandled);

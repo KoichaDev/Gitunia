@@ -1,5 +1,6 @@
 using Gitunia.Core.Graph;
 using Gitunia.Core.Lists;
+using Gitunia.Git;
 
 namespace Gitunia.Tui.App.Pick;
 
@@ -21,4 +22,14 @@ public static class PickRange
 
         return [.. Enumerable.Range(first, last - first + 1).Select(index => graph[index].Id.ToString())];
     }
+
+    /// <summary>The marked commits the graph still has, newest first as it shows them, whatever order they were marked in.</summary>
+    public static IReadOnlyList<string> Ordered(CommitGraph graph, IReadOnlyList<string> hashes) =>
+        [.. hashes
+            .Where(hash => IndexOf(graph, hash) >= 0)
+            .OrderBy(hash => IndexOf(graph, hash))];
+
+    /// <summary>The row of a commit in the graph, -1 when it is not there.</summary>
+    public static int IndexOf(CommitGraph graph, string hash) =>
+        ObjectId.TryParse(hash, out var id) ? graph.IndexOf(id) : -1;
 }

@@ -39,6 +39,17 @@ public class PickRangeTests
         Assert.Empty(PickRange.Hashes(Graph(), new RowRange(-2, -1), Lead));
     }
 
+    [Fact]
+    public void GivenCommitsMarkedInAnyOrder_WhenOrdering_ThenTheyComeAsTheGraphShowsThem()
+    {
+        var graph = Graph();
+        var gone = new string('f', 40);
+
+        var hashes = PickRange.Ordered(graph, [graph[2].Id.ToString(), gone, graph[0].Id.ToString()]);
+
+        Assert.Equal([graph[0].Id.ToString(), graph[2].Id.ToString()], hashes);
+    }
+
     private static CommitGraph Graph() => CommitFactory.Graph(
         CommitFactory.Commit(3, "three", [2]),
         CommitFactory.Commit(2, "two", [1]),

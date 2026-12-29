@@ -70,7 +70,7 @@ public static class PickReducer
 
         var hashes = InApplyOrder(request.PickKind, target.Hashes);
 
-        return Same(context, [new ReadPickCommitsEffect(context.TabId, context.Location, request.PickKind, hashes)]);
+        return Same(context, [new ReadPickCommitsEffect(context.TabId, context.Location, request.PickKind, hashes, target.FromMarks)]);
     }
 
     // A merge commit among the commits needs a mainline first; everything else runs at once.
@@ -84,7 +84,7 @@ public static class PickReducer
 
         if (!read.Commits.Any(commit => commit.IsMerge))
         {
-            return Same(context, [Run(read.PickKind, read.Commits, null, context)]);
+            return Same(context, [Run(read.PickKind, read.Commits, null, read.FromMarks, context)]);
         }
 
         if (!context.IsActive)
@@ -94,7 +94,7 @@ public static class PickReducer
 
         var mainlineCount = read.Commits.Where(commit => commit.IsMerge).Min(commit => commit.Parents.Count);
         var usable = read.Commits.Any(commit => !commit.IsMerge) ? 1 : mainlineCount;
-        var question = new MainlineQuestion(context.TabId, read.PickKind, read.Commits, mainlineCount, usable);
+        var question = new MainlineQuestion(context.TabId, read.PickKind, read.Commits, mainlineCount, usable, read.FromMarks);
 
         return new PickUpdate(question, [new SetKeyModeEffect(KeyMode.Insert)]);
     }
@@ -127,7 +127,7 @@ public static class PickReducer
             return close with { Effects = [.. close.Effects, Post(BusyNotice)] };
         }
 
-        var run = Run(question.Kind, question.Commits, chosen.Parent, context);
+        var run = Run(question.Kind, question.Commits, chosen.Parent, question.FromMarks, context);
 
         return close with { Effects = [.. close.Effects, run] };
     }
@@ -160,8 +160,9 @@ public static class PickReducer
         PickKind kind,
         ImmutableArray<PickCommit> commits,
         int? mainline,
+        bool fromMarks,
         PickContext context) =>
-        new(context.TabId, context.Location, kind, commits, mainline, TargetOf(context.Head));
+        new(context.TabId, context.Location, kind, commits, mainline, TargetOf(context.Head), fromMarks);
 
     private static PostStatusEffect Post(string text) => new(text, StatusSeverity.Warning);
 

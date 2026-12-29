@@ -67,6 +67,7 @@ public class InputRoutingTests
                 InputHandler.WorkingDiff,
                 InputHandler.RefJump,
                 InputHandler.Search,
+                InputHandler.CommitMarks,
                 InputHandler.Compare,
                 InputHandler.CreationEscape,
                 InputHandler.Navigation,

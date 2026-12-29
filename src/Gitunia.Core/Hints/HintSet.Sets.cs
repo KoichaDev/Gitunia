@@ -21,6 +21,8 @@ public static partial class HintSet
     /// <summary>The hints of the sidebar while rows are marked.</summary>
     public static IReadOnlyList<KeyHint> ForSidebarMarked() => SidebarMarked;
 
+    public static IReadOnlyList<KeyHint> ForGraphMarked() => GraphMarked;
+
     /// <summary>The hints of a Changes view list that has marked files.</summary>
     public static IReadOnlyList<KeyHint> ForFilesMarked(WorkingTreeSection section) =>
         section == WorkingTreeSection.Staged ? WorkingStagedMarked : WorkingUnstagedMarked;

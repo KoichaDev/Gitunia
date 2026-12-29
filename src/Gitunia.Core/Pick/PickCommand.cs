@@ -33,7 +33,12 @@ public sealed record PickMainlineCancelled(TabId TabId) : PickCommand(TabId);
 /// <param name="TabId">The tab.</param>
 /// <param name="PickKind">Cherry-pick or revert.</param>
 /// <param name="Commits">The commits in apply order.</param>
-public sealed record PickCommitsRead(TabId TabId, PickKind PickKind, ImmutableArray<PickCommit> Commits)
+/// <param name="FromMarks">The commits are the marked ones.</param>
+public sealed record PickCommitsRead(
+    TabId TabId,
+    PickKind PickKind,
+    ImmutableArray<PickCommit> Commits,
+    bool FromMarks = false)
     : PickCommand(TabId), IOperationResult
 {
     RunningOperationKind IOperationResult.Kind => RunningOperationKind.Pick;

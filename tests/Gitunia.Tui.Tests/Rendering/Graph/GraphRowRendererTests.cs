@@ -38,7 +38,7 @@ public class GraphRowRendererTests
 
         var row = GraphRowRenderer.RenderUncommitted(new UncommittedChanges(2, 1, 0), options, false);
 
-        Assert.Equal("○  Uncommitted changes  2 staged  1 unstaged", row.Text.TrimEnd());
+        Assert.Equal("  ○  Uncommitted changes  2 staged  1 unstaged", row.Text.TrimEnd());
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public class GraphRowRendererTests
 
         var row = GraphRowRenderer.RenderConflicts(new GraphLeadingRows(2, true, null), "Enter", options, false);
 
-        Assert.StartsWith("!  Conflicts in 2 files", row.Text, StringComparison.Ordinal);
+        Assert.StartsWith("  !  Conflicts in 2 files", row.Text, StringComparison.Ordinal);
         Assert.EndsWith("Enter resolve", row.Text.TrimEnd(), StringComparison.Ordinal);
     }
 
@@ -71,11 +71,11 @@ public class GraphRowRendererTests
     [Fact]
     public void GivenConflictedFilesAndANarrowPane_WhenRenderingTheirRow_ThenTheHintIsLeftOut()
     {
-        var options = new GraphRowOptions(26, 1, GraphGlyphSet.Ascii);
+        var options = new GraphRowOptions(28, 1, GraphGlyphSet.Ascii);
 
         var row = GraphRowRenderer.RenderConflicts(new GraphLeadingRows(1, true, null), "Enter", options, true);
 
-        Assert.Equal("!  Conflicts in 1 file", row.Text.TrimEnd());
+        Assert.Equal("  !  Conflicts in 1 file", row.Text.TrimEnd());
     }
 
     [Fact]
@@ -85,10 +85,10 @@ public class GraphRowRendererTests
 
         Assert.Equal(
             [
-                "○─╮  merge side",
-                "├ │  main work",
-                "│ ├  side work",
-                "●─╯  root",
+                "  ○─╮  merge side",
+                "  ├ │  main work",
+                "  │ ├  side work",
+                "  ●─╯  root",
             ],
             rows);
     }
@@ -100,10 +100,10 @@ public class GraphRowRendererTests
 
         Assert.Equal(
             [
-                "o-\\  merge side",
-                "| |  main work",
-                "| |  side work",
-                "*-/  root",
+                "  o-\\  merge side",
+                "  | |  main work",
+                "  | |  side work",
+                "  *-/  root",
             ],
             rows);
     }
@@ -123,8 +123,8 @@ public class GraphRowRendererTests
         var rows = Enumerable.Range(0, graph.Count).Select(index => GraphRowRenderer.Render(graph[index], options, false).Text).ToArray();
 
         Assert.True(graph.MaximumLaneCount >= 3);
-        Assert.Equal(3, rows[0].IndexOf("first", StringComparison.Ordinal));
-        Assert.Equal(5, rows[1].IndexOf("second", StringComparison.Ordinal));
+        Assert.Equal(5, rows[0].IndexOf("first", StringComparison.Ordinal));
+        Assert.Equal(7, rows[1].IndexOf("second", StringComparison.Ordinal));
         Assert.All(rows, row => Assert.Equal(TextWidth.Of(rows[0]), TextWidth.Of(row)));
         Assert.Equal(rows[0].IndexOf("Author", StringComparison.Ordinal), rows[4].IndexOf("Author", StringComparison.Ordinal));
     }
@@ -141,7 +141,7 @@ public class GraphRowRendererTests
             CommitFactory.Commit(22, "c", [12]),
             CommitFactory.Commit(12, "d", [13, 10]));
 
-        Assert.Equal("├───○  d", rows[3]);
+        Assert.Equal("  ├───○  d", rows[3]);
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public class GraphRowRendererTests
             CommitFactory.Commit(2, "tagged", [1], tag),
             CommitFactory.Commit(1, "root", []));
 
-        Assert.StartsWith("●", rows[1]);
+        Assert.StartsWith("  ●", rows[1]);
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public class GraphRowRendererTests
             CommitFactory.Commit(2, "plain", [1]),
             CommitFactory.Commit(1, "root", []));
 
-        Assert.StartsWith("├", rows[1]);
+        Assert.StartsWith("  ├", rows[1]);
     }
 
     [Fact]
@@ -464,7 +464,7 @@ public class GraphRowRendererTests
 
         var row = Rows(GraphGlyphSet.Unicode, 120, commit)[0];
 
-        Assert.StartsWith("●   ◉ main    ◇ topic  tag: v1 release", row);
+        Assert.StartsWith("  ●   ◉ main    ◇ topic  tag: v1 release", row);
     }
 
     [Fact]
@@ -556,9 +556,9 @@ public class GraphRowRendererTests
 
         var rows = Rows(GraphGlyphSet.Unicode, 60, feature, main, root);
 
-        Assert.StartsWith("●   ◇ feature  feature work", rows[0]);
-        Assert.StartsWith("●   ◉ main", rows[1]);
-        Assert.StartsWith("●  root", rows[2]);
+        Assert.StartsWith("  ●   ◇ feature  feature work", rows[0]);
+        Assert.StartsWith("  ●   ◉ main", rows[1]);
+        Assert.StartsWith("  ●  root", rows[2]);
     }
 
     [Fact]
@@ -574,11 +574,11 @@ public class GraphRowRendererTests
 
         var rows = Rows(GraphGlyphSet.Unicode, 60, main, tip, first, fork, root);
 
-        Assert.StartsWith("●   ◉ main  main tip", rows[0]);
-        Assert.StartsWith("│ ●   ◇ feature  feature tip", rows[1]);
-        Assert.StartsWith("│ ├  feature first", rows[2]);
-        Assert.StartsWith("●─╯  fork point", rows[3]);
-        Assert.StartsWith("●  root", rows[4]);
+        Assert.StartsWith("  ●   ◉ main  main tip", rows[0]);
+        Assert.StartsWith("  │ ●   ◇ feature  feature tip", rows[1]);
+        Assert.StartsWith("  │ ├  feature first", rows[2]);
+        Assert.StartsWith("  ●─╯  fork point", rows[3]);
+        Assert.StartsWith("  ●  root", rows[4]);
         var graph = CommitFactory.Graph(main, tip, first, fork, root);
         Assert.Equal(graph[0].Row.NodeColor, graph[3].Row.NodeColor);
         Assert.Equal(graph[0].Row.NodeColor, graph[4].Row.NodeColor);
@@ -612,11 +612,11 @@ public class GraphRowRendererTests
 
         var rows = Rows(GraphGlyphSet.Unicode, 60, tip, first, main, fork, root);
 
-        Assert.StartsWith("●   ◇ feature  feature tip", rows[0]);
-        Assert.StartsWith("├  feature first", rows[1]);
-        Assert.StartsWith("│ ●   ◉ main", rows[2]);
-        Assert.StartsWith("●─╯  fork point", rows[3]);
-        Assert.StartsWith("●  root", rows[4]);
+        Assert.StartsWith("  ●   ◇ feature  feature tip", rows[0]);
+        Assert.StartsWith("  ├  feature first", rows[1]);
+        Assert.StartsWith("  │ ●   ◉ main", rows[2]);
+        Assert.StartsWith("  ●─╯  fork point", rows[3]);
+        Assert.StartsWith("  ●  root", rows[4]);
         var graph = CommitFactory.Graph(tip, first, main, fork, root);
         Assert.Equal(graph[0].Row.NodeColor, graph[3].Row.NodeColor);
         Assert.NotEqual(graph[2].Row.NodeColor, graph[3].Row.NodeColor);
@@ -635,7 +635,7 @@ public class GraphRowRendererTests
 
         var row = Rows(GraphGlyphSet.Ascii, 120, commit)[0];
 
-        Assert.StartsWith("*   HEAD -> main (r)  release", row);
+        Assert.StartsWith("  *   HEAD -> main (r)  release", row);
     }
 
     [Fact]
@@ -643,7 +643,7 @@ public class GraphRowRendererTests
     {
         var commit = CommitFactory.Commit(1, "x", [], new CommitDecoration("HEAD", "HEAD", RefKind.Head, true));
 
-        Assert.StartsWith("●  HEAD x", Rows(GraphGlyphSet.Unicode, 40, commit)[0]);
+        Assert.StartsWith("  ●  HEAD x", Rows(GraphGlyphSet.Unicode, 40, commit)[0]);
     }
 
     [Fact]
@@ -651,10 +651,10 @@ public class GraphRowRendererTests
     {
         var commit = CommitFactory.Commit(1, "a very long subject that will not fit", []);
 
-        var row = Rows(GraphGlyphSet.Unicode, 24, commit)[0];
+        var row = Rows(GraphGlyphSet.Unicode, 26, commit)[0];
 
-        Assert.Equal("●  a very long subject …", row);
-        Assert.Equal(24, TextWidth.Of(row));
+        Assert.Equal("  ●  a very long subject …", row);
+        Assert.Equal(26, TextWidth.Of(row));
     }
 
     [Fact]
@@ -662,10 +662,10 @@ public class GraphRowRendererTests
     {
         var commit = CommitFactory.Commit(1, "修正バグ修正バグ", []);
 
-        var row = Rows(GraphGlyphSet.Unicode, 16, commit)[0];
+        var row = Rows(GraphGlyphSet.Unicode, 18, commit)[0];
 
-        Assert.Equal("●  修正バグ修正…", row);
-        Assert.Equal(16, TextWidth.Of(row));
+        Assert.Equal("  ●  修正バグ修正…", row);
+        Assert.Equal(18, TextWidth.Of(row));
     }
 
     [Fact]
@@ -729,6 +729,24 @@ public class GraphRowRendererTests
         var options = new GraphRowOptions(60, 1, GraphGlyphSet.Ascii, MarkedCommit: CommitFactory.Id(1));
 
         Assert.Equal("[mark] first", GraphRowRenderer.MessageText(graph[0], options));
+    }
+
+    [Fact]
+    public void GivenACommitMarkedForABulkAction_WhenRendering_ThenOnlyItsRowHasTheDotAndNothingMoves()
+    {
+        var graph = CommitFactory.Graph(
+            CommitFactory.Commit(2, "second", [1]),
+            CommitFactory.Commit(1, "first", []));
+        var marked = new HashSet<ObjectId> { CommitFactory.Id(1) };
+        var options = new GraphRowOptions(60, 1, GraphGlyphSet.Unicode, MarkedRows: marked);
+
+        var rows = Enumerable.Range(0, graph.Count)
+            .Select(index => GraphRowRenderer.Render(graph[index], options, false))
+            .ToArray();
+
+        Assert.StartsWith("  ●  second", rows[0].Text, StringComparison.Ordinal);
+        Assert.StartsWith("● ●  first", rows[1].Text, StringComparison.Ordinal);
+        Assert.Equal(SegmentRole.Mark, rows[1].Segments[0].Role);
     }
 
     [Fact]
@@ -828,9 +846,9 @@ public class GraphRowRendererTests
     {
         var rows = DiagonalRows(GraphGlyphSet.Unicode, EndAndStartOnOneSide());
 
-        Assert.StartsWith("├ │", rows[2], StringComparison.Ordinal);
-        Assert.StartsWith("○─╯", rows[3], StringComparison.Ordinal);
-        Assert.StartsWith("├ ╲", rows[4], StringComparison.Ordinal);
+        Assert.StartsWith("  ├ │", rows[2], StringComparison.Ordinal);
+        Assert.StartsWith("  ○─╯", rows[3], StringComparison.Ordinal);
+        Assert.StartsWith("  ├ ╲", rows[4], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -838,8 +856,8 @@ public class GraphRowRendererTests
     {
         var rows = DiagonalRows(GraphGlyphSet.Ascii, EndAndStartOnOneSide());
 
-        Assert.StartsWith("o-/", rows[3], StringComparison.Ordinal);
-        Assert.StartsWith("| \\", rows[4], StringComparison.Ordinal);
+        Assert.StartsWith("  o-/", rows[3], StringComparison.Ordinal);
+        Assert.StartsWith("  | \\", rows[4], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -849,7 +867,7 @@ public class GraphRowRendererTests
 
         var rows = DiagonalRows(GraphGlyphSet.Unicode, commits);
 
-        Assert.StartsWith("○─┤", rows[3], StringComparison.Ordinal);
+        Assert.StartsWith("  ○─┤", rows[3], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -880,7 +898,7 @@ public class GraphRowRendererTests
             CommitFactory.Commit(3, "m1", [1]),
             CommitFactory.Commit(1, "root", []));
 
-        Assert.StartsWith("○─╯", rows[4], StringComparison.Ordinal);
-        Assert.StartsWith("│ ╲", rows[5], StringComparison.Ordinal);
+        Assert.StartsWith("  ○─╯", rows[4], StringComparison.Ordinal);
+        Assert.StartsWith("  │ ╲", rows[5], StringComparison.Ordinal);
     }
 }

@@ -48,9 +48,15 @@ public static partial class AppReducer
         return next;
     }
 
-    // The marks whose rows are still there. Files are kept while the status is not loaded.
+    // The marks whose rows are still there. Files are kept while the status is not loaded. The graph is not part of
+    // the state, so the view unmarks the commits a reload dropped.
     private static MarkSet Surviving(RepositoryState tab)
     {
+        if (tab.Marks.Kind == MarkKind.Commit)
+        {
+            return tab.Marks;
+        }
+
         if (WorkingMarks.SectionOf(tab.Marks.Kind) is not { } section)
         {
             return tab.Marks.Retain(SidebarMarks.Existing(tab, tab.Marks.Kind));

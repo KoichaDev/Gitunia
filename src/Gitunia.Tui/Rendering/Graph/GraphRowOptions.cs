@@ -12,6 +12,8 @@ namespace Gitunia.Tui.Rendering.Graph;
 /// <param name="RemoteNamedBranches">Local branches whose labels name their remotes (#1495); null for none.</param>
 /// <param name="MarkedCommit">The commit marked for a comparison (#535), which gets a <c>[mark]</c> before its
 /// labels.</param>
+/// <param name="MarkedRows">The commits marked for a bulk action, drawn with a dot in the mark column; null for
+/// none.</param>
 public sealed record GraphRowOptions(
     int Width,
     int LaneColumns,
@@ -19,10 +21,14 @@ public sealed record GraphRowOptions(
     SearchQuery? Highlight = null,
     IReadOnlySet<string>? UpstreamGoneBranches = null,
     ObjectId? MarkedCommit = null,
-    IReadOnlySet<string>? RemoteNamedBranches = null)
+    IReadOnlySet<string>? RemoteNamedBranches = null,
+    IReadOnlySet<ObjectId>? MarkedRows = null)
 {
+    /// <summary>Columns at the left of every row for the mark dot, so nothing moves when a row is marked.</summary>
+    public const int MarkColumns = 2;
+
     /// <summary>Where the columns of the row sit, computed once per options instead of once per row; build a new instance instead of using <c>with</c> on Width or LaneColumns.</summary>
-    public GraphColumns Columns { get; } = GraphColumnLayout.Compute(Width, LaneColumns);
+    public GraphColumns Columns { get; } = GraphColumnLayout.Compute(Width - MarkColumns, LaneColumns);
 
     /// <summary>Longest lane area as a share of the width, so subjects keep room on narrow terminals.</summary>
     public const int MaximumLaneAreaPercent = 40;

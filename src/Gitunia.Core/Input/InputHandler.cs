@@ -119,6 +119,9 @@ public enum InputHandler
     /// <summary>The search box.</summary>
     Search,
 
+    /// <summary>Marking commits of the graph for cherry-pick and revert, and clearing those marks.</summary>
+    CommitMarks,
+
     /// <summary>Marking a commit and comparing it with another.</summary>
     Compare,
 

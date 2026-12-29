@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Running;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Pick;
@@ -31,11 +32,13 @@ public abstract record PickEffect : OperationEffect
 /// <param name="Location">Where the operation runs.</param>
 /// <param name="PickKind">Cherry-pick or revert.</param>
 /// <param name="Hashes">The commits in apply order.</param>
+/// <param name="FromMarks">The commits are the marked ones.</param>
 public sealed record ReadPickCommitsEffect(
     TabId TabId,
     RepositoryLocation Location,
     PickKind PickKind,
-    ImmutableArray<string> Hashes) : PickEffect(TabId, Location, PickKind);
+    ImmutableArray<string> Hashes,
+    bool FromMarks = false) : PickEffect(TabId, Location, PickKind);
 
 /// <summary>Cherry-pick or revert the commits onto the current branch.</summary>
 /// <param name="TabId">The tab.</param>
@@ -44,10 +47,12 @@ public sealed record ReadPickCommitsEffect(
 /// <param name="Commits">The commits in apply order.</param>
 /// <param name="Mainline">The parent number to keep for a merge commit, null when there is none.</param>
 /// <param name="Target">How the branch is named in messages: its name, or the detached HEAD.</param>
+/// <param name="UsesMarks">The commits are the marked ones, so the marks are used up.</param>
 public sealed record RunPickEffect(
     TabId TabId,
     RepositoryLocation Location,
     PickKind PickKind,
     ImmutableArray<PickCommit> Commits,
     int? Mainline,
-    string Target) : PickEffect(TabId, Location, PickKind);
+    string Target,
+    bool UsesMarks = false) : PickEffect(TabId, Location, PickKind), IBulkEffect;

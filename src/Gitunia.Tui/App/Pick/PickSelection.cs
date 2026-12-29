@@ -8,4 +8,5 @@ namespace Gitunia.Tui.App.Pick;
 /// </summary>
 /// <param name="RowKind">The kind of the sidebar row, null when the graph is the target.</param>
 /// <param name="Hashes">The commit hashes, in graph order (newest first); empty when nothing is selected.</param>
-public sealed record PickSelection(SidebarRowKind? RowKind, IReadOnlyList<string> Hashes);
+/// <param name="FromMarks">The hashes are the marked commits.</param>
+public sealed record PickSelection(SidebarRowKind? RowKind, IReadOnlyList<string> Hashes, bool FromMarks = false);

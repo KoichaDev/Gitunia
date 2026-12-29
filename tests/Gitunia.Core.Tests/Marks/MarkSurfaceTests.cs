@@ -16,7 +16,8 @@ public class MarkSurfaceTests
     [InlineData(DefaultKeymap.SidebarView, KeyMode.Normal, "mark.toggle")]
     [InlineData(DefaultKeymap.MarkListView, KeyMode.Insert, "mark.toggle")]
     [InlineData(DefaultKeymap.FilterListView, KeyMode.Insert, "filter.next")]
-    [InlineData(DefaultKeymap.GraphView, KeyMode.Normal, "pane.next")]
+    [InlineData(DefaultKeymap.GraphView, KeyMode.Normal, "mark.toggle")]
+    [InlineData(DefaultKeymap.DetailView, KeyMode.Normal, "pane.next")]
     public void GivenAView_WhenLookingUpTab_ThenItMarksOnlyWhereRowsCanBeMarked(
         string view,
         KeyMode mode,

@@ -74,7 +74,7 @@ public class HelpAllCommandsFrameTests
                 "│  All Settings    │  <space>brI   │ Interactive rebase from the root commit   │",
                 "│  All Repeat mode │               │ (selection ignored)                       │",
                 "│  Commands        │  <space>brf   │ Fix up the commit into the one before it  │",
-                "│ 1-19/70  Esc close  / search  Tab next section  J/K scroll  m basic keys     │",
+                "│ 1-19/72  Esc close  / search  Tab next section  J/K scroll  m basic keys     │",
                 "╰──────────────────────────────────────────────────────────────────────────────╯"),
             HelpText(Table, "All Graph", 80));
     }

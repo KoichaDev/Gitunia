@@ -3,6 +3,7 @@ using Gitunia.Tui.App.Creation;
 using Gitunia.Tui.App.Details;
 using Gitunia.Tui.App.Overlays;
 using Gitunia.Tui.App.Panes;
+using Gitunia.Tui.App.Pick;
 using Gitunia.Tui.App.Selection;
 using Gitunia.Tui.App.Sidebar;
 using Gitunia.Tui.App.Stash;
@@ -57,6 +58,7 @@ public sealed class PaneParts
         FileTree = new FileTreeInput(host, panes.Detail);
         Sidebar = new SidebarInput(host, new SidebarLayout(panes, foundation.Geometry));
         Compare = new CompareInput(host, Graph);
+        CommitMarks = new CommitMarkInput(host, foundation.Sessions, panes, Visual, Sidebar);
         WorkspaceActions = new WorkspaceActions(host);
         Creation = new CreationInput(host);
         Picker = new PickerInput(host);
@@ -109,6 +111,9 @@ public sealed class PaneParts
 
     /// <summary>The sidebar keys.</summary>
     public SidebarInput Sidebar { get; }
+
+    /// <summary>The marked commits of the graph.</summary>
+    public CommitMarkInput CommitMarks { get; }
 
     /// <summary>The commit comparison.</summary>
     public CompareInput Compare { get; }

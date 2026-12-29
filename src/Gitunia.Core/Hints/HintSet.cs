@@ -96,6 +96,16 @@ public static partial class HintSet
         .. Graph.Skip(Pinned.Length),
     ];
 
+    private static readonly ImmutableArray<KeyHint> GraphMarked =
+    [
+        .. Pinned,
+        new("Tab", HintVerb.Mark, [ActionIds.MarkToggle]),
+        new("Esc", HintVerb.Clear, [ActionIds.Cancel]),
+        new("<space>bp", "cherry-pick", [ActionIds.PickCherry]),
+        new("<space>bv", "revert", [ActionIds.PickRevert]),
+        .. Graph.Skip(Pinned.Length),
+    ];
+
     private static readonly ImmutableArray<KeyHint> Sidebar =
     [
         .. Pinned,

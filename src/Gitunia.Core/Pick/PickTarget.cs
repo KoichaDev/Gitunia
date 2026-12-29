@@ -10,4 +10,5 @@ namespace Gitunia.Core.Pick;
 /// </summary>
 /// <param name="RowKind">The kind of the sidebar row, null when the graph is the target.</param>
 /// <param name="Hashes">The commit hashes, in graph order (newest first); empty when nothing is selected.</param>
-public sealed record PickTarget(SidebarRowKind? RowKind, ImmutableArray<string> Hashes);
+/// <param name="FromMarks">The hashes are the marked commits, which running the action uses up.</param>
+public sealed record PickTarget(SidebarRowKind? RowKind, ImmutableArray<string> Hashes, bool FromMarks = false);

@@ -4,11 +4,13 @@ using Gitunia.App.Tabs;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Tui.Views;
 using Gitunia.Core.Graph;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Workspaces;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git;
 using Gitunia.Git.Refs.Models;
+using Gitunia.Tui.App.Pick;
 using Gitunia.Tui.Rendering.Styling;
 using Gitunia.Tui.Views.Lists;
 using Terminal.Gui.Views;
@@ -30,6 +32,8 @@ public sealed class GraphTabBinder(
     private TerminalTabSession? _goneSession;
     private ImmutableArray<GitRef> _goneRefs;
     private bool _hasShown;
+    private MarkSet? _shownMarks;
+    private TerminalTabSession? _markedSession;
     private TabId? _shownTabId;
     private TerminalTabSession? _shownSession;
     private bool _restorePending;
@@ -88,6 +92,7 @@ public sealed class GraphTabBinder(
         var session = activeId is { } shownId ? registry.GetValueOrDefault(shownId) : null;
         ShowUpstreamGone(session);
         ShowCompareMark(session);
+        ShowMarkedCommits(session);
         ShowLeadingRows(session);
 
         // A tab pointed at another worktree gets a new session under the same id: its graph is shown from here on.
@@ -162,6 +167,51 @@ public sealed class GraphTabBinder(
 
         session.Source.MarkedCommit = tab.View.CompareMark;
         _graph.SetNeedsDraw();
+    }
+
+    private void ShowMarkedCommits(TerminalTabSession? session)
+    {
+        if (session is null
+            || host.Workspace.ActiveTab is not { } tab
+            || (ReferenceEquals(session, _markedSession) && ReferenceEquals(tab.Marks, _shownMarks)))
+        {
+            return;
+        }
+
+        _markedSession = session;
+        _shownMarks = tab.Marks;
+        session.Source.MarkedRows = MarkedCommitsOf(tab.Marks);
+        _graph.SetNeedsDraw();
+    }
+
+    // A reload can drop marked commits (a rebase or a reset rewrote them): they are unmarked, so the count stays true.
+    private void UnmarkGoneCommits(TerminalTabSession session)
+    {
+        if (host.Workspace.ActiveTab is not { } tab)
+        {
+            return;
+        }
+
+        ImmutableArray<string> gone = [.. tab.Marks.Of(MarkKind.Commit)
+            .Where(hash => PickRange.IndexOf(session.Graph, hash) < 0)];
+        if (!gone.IsEmpty)
+        {
+            host.Dispatch(new TabCommand(tab.Id, new ToggleMarksCommand(MarkKind.Commit, gone)));
+        }
+    }
+
+    private static HashSet<ObjectId> MarkedCommitsOf(MarkSet marks)
+    {
+        var commits = new HashSet<ObjectId>();
+        foreach (var hash in marks.Of(MarkKind.Commit))
+        {
+            if (ObjectId.TryParse(hash, out var id))
+            {
+                commits.Add(id);
+            }
+        }
+
+        return commits;
     }
 
     // The rows above the commits come from the tab's status (#1557, #1592); the setting hides only the Uncommitted
@@ -285,6 +335,11 @@ public sealed class GraphTabBinder(
         try
         {
             RestoreAfterReplace();
+            if (_shownSession is { } session)
+            {
+                UnmarkGoneCommits(session);
+            }
+
             SelectionReplaced?.Invoke();
         }
         finally

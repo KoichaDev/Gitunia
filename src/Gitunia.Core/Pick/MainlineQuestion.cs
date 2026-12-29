@@ -16,12 +16,14 @@ namespace Gitunia.Core.Pick;
 /// How many parents from the first can be chosen: the call fails as a whole on <c>-m 2</c> or higher when a plain
 /// commit is among the commits.
 /// </param>
+/// <param name="FromMarks">The commits are the marked ones.</param>
 public sealed record MainlineQuestion(
     TabId TabId,
     PickKind Kind,
     ImmutableArray<PickCommit> Commits,
     int MainlineCount,
-    int UsableParents)
+    int UsableParents,
+    bool FromMarks = false)
 {
     /// <summary>The first merge commit, the one the question is worded for.</summary>
     public PickCommit Merge => Commits.First(commit => commit.IsMerge);

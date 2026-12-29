@@ -1,4 +1,5 @@
 using Gitunia.App;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Tui.App.Panes;
 using Gitunia.Tui.App.Pick;
@@ -6,7 +7,8 @@ using Gitunia.Tui.App.Tabs;
 
 namespace Gitunia.Tui.App.Selection;
 
-/// <summary>What a cherry-pick, revert or rebase acts on: a focused sidebar's ref, the graph's Visual range or the selected commit.</summary>
+/// <summary>What a cherry-pick, revert or rebase acts on: a focused sidebar's ref, the marked commits, the graph's Visual
+/// range or the selected commit.</summary>
 /// <param name="host">Holds the focused pane.</param>
 /// <param name="sessions">The shown tab's graph.</param>
 /// <param name="visual">The Visual range.</param>
@@ -27,6 +29,11 @@ public sealed class PickSelectionSource(
         }
 
         var session = sessions.ActiveSession();
+        if (session is not null && host.Workspace.ActiveTab?.Marks.Of(MarkKind.Commit) is { IsEmpty: false } marked)
+        {
+            return new PickSelection(null, PickRange.Ordered(session.Graph, marked), true);
+        }
+
         if (session is null || visual is not { IsActive: true, Range: { } range }
             || host.Workspace.ActiveTab?.View.FocusedPane != PaneKind.Graph)
         {

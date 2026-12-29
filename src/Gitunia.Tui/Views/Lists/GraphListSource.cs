@@ -139,6 +139,9 @@ public sealed class GraphListSource(CommitGraph graph, GraphGlyphSet initialGlyp
         }
     }
 
+    /// <summary>The commits marked for a bulk action, drawn with a dot; null for none.</summary>
+    public IReadOnlySet<ObjectId>? MarkedRows { get; set; }
+
     /// <summary>The text of an open quick jump, whose targets in view get labels; null when none is open.</summary>
     public string? JumpText
     {
@@ -289,7 +292,8 @@ public sealed class GraphListSource(CommitGraph graph, GraphGlyphSet initialGlyp
             || _cachedOptions.Highlight != Highlight
             || !ReferenceEquals(_cachedOptions.UpstreamGoneBranches, UpstreamGoneBranches)
             || !ReferenceEquals(_cachedOptions.RemoteNamedBranches, RemoteNamedBranches)
-            || _cachedOptions.MarkedCommit != MarkedCommit)
+            || _cachedOptions.MarkedCommit != MarkedCommit
+            || !ReferenceEquals(_cachedOptions.MarkedRows, MarkedRows))
         {
             _cachedOptions = new GraphRowOptions(
                 width,
@@ -298,7 +302,8 @@ public sealed class GraphListSource(CommitGraph graph, GraphGlyphSet initialGlyp
                 Highlight,
                 UpstreamGoneBranches,
                 MarkedCommit,
-                RemoteNamedBranches);
+                RemoteNamedBranches,
+                MarkedRows);
         }
 
         return _cachedOptions;

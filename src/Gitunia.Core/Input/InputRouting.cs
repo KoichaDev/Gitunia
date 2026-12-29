@@ -143,6 +143,7 @@ public static class InputRouting
             builder.Add(InputHandler.Sync);
         }
 
+        builder.Add(InputHandler.CommitMarks);
         builder.Add(InputHandler.Compare);
         builder.Add(InputHandler.CreationEscape);
         builder.Add(InputHandler.Navigation);

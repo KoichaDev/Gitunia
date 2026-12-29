@@ -10,4 +10,5 @@ public enum MarkKind
     Stash,
     UnstagedFile,
     StagedFile,
+    Commit,
 }

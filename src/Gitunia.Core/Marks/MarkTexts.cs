@@ -20,6 +20,7 @@ public static class MarkTexts
             MarkKind.Tag => ("tag", "tags"),
             MarkKind.Worktree => ("worktree", "worktrees"),
             MarkKind.Stash => ("stash", "stashes"),
+            MarkKind.Commit => ("commit", "commits"),
             _ => ("file", "files"),
         };
 

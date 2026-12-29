@@ -41,7 +41,7 @@ public sealed class PickEffectHandler(
     {
         var commits = await reader.ReadAsync(effect.Location, effect.Hashes, token).ConfigureAwait(false);
 
-        return new PickCommitsRead(effect.TabId, effect.PickKind, [.. commits]);
+        return new PickCommitsRead(effect.TabId, effect.PickKind, [.. commits], effect.FromMarks);
     }
 
     private async Task<PickCommand> RunPickAsync(RunPickEffect effect, CancellationToken token)

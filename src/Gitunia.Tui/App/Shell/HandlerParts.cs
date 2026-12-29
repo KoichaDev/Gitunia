@@ -160,6 +160,7 @@ public sealed class HandlerParts
             .Add(InputHandler.Merge, new MergeActions(host, panes.Rows))
             .Add(InputHandler.Rebase, new RebaseActions(host, panes.Rows, panes.Graph))
             .Add(InputHandler.Compare, panes.Compare)
+            .Add(InputHandler.CommitMarks, panes.CommitMarks)
             .Add(InputHandler.ConflictEditor, new ConflictEditorActions(overlays.ConflictEditor, overlays.Cover))
             .Add(InputHandler.Worktrees, new WorktreeActions(host, panes.Rows))
             .Add(InputHandler.Operations, new OperationActions(host))

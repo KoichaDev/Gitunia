@@ -100,7 +100,10 @@ public class GraphColumnsFrameTests
             CommitFactory.CommitBy(3, "Add the graph columns", [2], "Ada Lovelace", new DateTimeOffset(2026, 10, 13, 9, 0, 0, TimeSpan.FromHours(2))),
             CommitFactory.CommitBy(2, "修正バグ in the parser", [1], "山田太郎", new DateTimeOffset(2026, 10, 12, 23, 30, 0, TimeSpan.Zero)),
             CommitFactory.CommitBy(1, "A message that is much too long for the column we have for it, so it is cut with an ellipsis", [], "Alexander the Great of Macedon", new DateTimeOffset(2026, 10, 11, 0, 0, 0, TimeSpan.Zero)));
-        var options = new GraphRowOptions(width, 1, GraphGlyphSet.Unicode);
-        return [.. Enumerable.Range(0, graph.Count).Select(index => GraphRowRenderer.Render(graph[index], options, false).Text)];
+        // The width is that of the columns after the blank mark column.
+        var options = new GraphRowOptions(width + GraphRowOptions.MarkColumns, 1, GraphGlyphSet.Unicode);
+
+        return [.. Enumerable.Range(0, graph.Count)
+            .Select(index => GraphRowRenderer.Render(graph[index], options, false).Text[GraphRowOptions.MarkColumns..])];
     }
 }

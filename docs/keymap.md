@@ -145,6 +145,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>bq` | Normal | `merge.branch-squash` | Squash-merge the selection (stages changes) |
 | `<space>bp` | Normal, Visual | `pick.cherry-pick` | Cherry-pick the selection onto the current branch |
 | `<space>bv` | Normal, Visual | `pick.revert` | Revert the selection with new commits |
+| `Tab` | Normal, Visual | `mark.toggle` | Mark or unmark the row (Esc clears the marks) |
 
 ## Sidebar
 

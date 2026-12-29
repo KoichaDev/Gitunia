@@ -6,6 +6,7 @@ using Gitunia.Core.Search.Models;
 using Gitunia.Core.Text;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Git.Refs.Models;
+using Gitunia.Tui.Rendering.Sidebar;
 using Gitunia.Tui.Rendering.Styling;
 
 namespace Gitunia.Tui.Rendering.Graph;
@@ -50,6 +51,7 @@ public static class GraphRowRenderer
         var ellipsis = options.Glyphs.Ellipsis;
         var isMatch = options.Highlight is { } query && GraphSearchMatcher.IsMatch(query, entry);
         var builder = new LineBuilder(options.Width, ellipsis);
+        AppendGutter(builder, options, options.MarkedRows?.Contains(entry.Id) == true);
         var layout = MessageLayoutOf(entry, options, diagonals);
         AppendLanes(builder, layout.Cells[..layout.UsedLaneWidth]);
         builder.Append(new string(' ', layout.Gap), SegmentRole.Plain);
@@ -120,6 +122,7 @@ public static class GraphRowRenderer
     public static StyledLine RenderUncommitted(UncommittedChanges changes, GraphRowOptions options, bool isSelected)
     {
         var builder = new LineBuilder(options.Width, options.Glyphs.Ellipsis);
+        AppendGutter(builder, options);
         builder.Append(options.Glyphs.MergeNode.ToString(), SegmentRole.Faint);
         builder.Append(new string(' ', MinimumLaneGap), SegmentRole.Plain);
         builder.Append(LeadingRow.UncommittedTitle, SegmentRole.Heading);
@@ -145,6 +148,7 @@ public static class GraphRowRenderer
         bool isSelected)
     {
         var builder = new LineBuilder(options.Width, options.Glyphs.Ellipsis);
+        AppendGutter(builder, options);
         builder.Append("!", SegmentRole.Warning);
         builder.Append(new string(' ', MinimumLaneGap), SegmentRole.Plain);
         builder.Append(LeadingRow.ConflictsTitle(rows.Conflicted), SegmentRole.Warning);
@@ -182,10 +186,17 @@ public static class GraphRowRenderer
     {
         var stroke = options.Glyphs.IsAscii ? ":" : "⋮";
         var builder = new LineBuilder(options.Width, options.Glyphs.Ellipsis);
+        AppendGutter(builder, options);
         builder.Append(stroke, SegmentRole.Faint);
         builder.Append(" more commits below, G loads the rest", SegmentRole.Faint);
 
         return builder.Build(SegmentRole.Plain, isSelected);
+    }
+
+    private static void AppendGutter(LineBuilder builder, GraphRowOptions options, bool isMarked = false)
+    {
+        var dot = isMarked ? SidebarGlyphs.For(options.Glyphs).Mark : ' ';
+        builder.Append(dot.ToString(), SegmentRole.Mark).Append(" ", SegmentRole.Plain);
     }
 
     private static void AppendCount(LineBuilder builder, int count, string label, SegmentRole role)
