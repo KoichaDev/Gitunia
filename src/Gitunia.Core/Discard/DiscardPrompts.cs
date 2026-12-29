@@ -81,21 +81,32 @@ public static class DiscardPrompts
             }
         }
 
-        if (files.Any(entry => entry.Kind != StatusEntryKind.Untracked && entry.IndexChange != FileChangeKind.Unmodified))
-        {
-            lines.Add("Staged changes are kept.");
-        }
-
-        if (skipped > 0)
-        {
-            lines.Add($"{CountText.Plural(skipped, "conflicted, submodule or unreadable-name file")} left out.");
-        }
+        AddKeptAndSkipped(lines, files, skipped);
 
         return new ConfirmPrompt(
             "Discard changes",
             lines,
             RangeConsequence,
             $"Discard {CountText.Plural(files.Count, "file")}");
+    }
+
+    /// <summary>The dialog for the marked files: it names every one and says which are deleted.</summary>
+    /// <param name="files">The files that will be discarded.</param>
+    /// <param name="skipped">How many marked files are left out.</param>
+    public static ConfirmPrompt ForMarked(IReadOnlyList<StatusEntry> files, int skipped)
+    {
+        var subject = CountText.Plural(files.Count, "marked file");
+        List<string> lines = [$"Discard changes to {subject}?"];
+        AddKeptAndSkipped(lines, files, skipped);
+
+        return new ConfirmPrompt(
+            "Discard changes",
+            lines,
+            RangeConsequence,
+            $"Discard {CountText.Plural(files.Count, "file")}")
+        {
+            Names = [.. files.Select(MarkedName)],
+        };
     }
 
     /// <summary>The dialog for the hunk or Visual lines of a diff.</summary>
@@ -146,4 +157,25 @@ public static class DiscardPrompts
     /// <summary>A file that has no lines to pick: untracked or deleted in the working tree.</summary>
     public static bool IsWholeFileOnly(StatusEntry entry) =>
         entry.Kind == StatusEntryKind.Untracked || entry.WorktreeChange == FileChangeKind.Deleted;
+
+    private static string MarkedName(StatusEntry entry)
+    {
+        var name = PrintableText.Of(entry.Path);
+
+        return entry.Kind == StatusEntryKind.Untracked ? $"{name} (untracked, deleted from disk)" : name;
+    }
+
+    private static void AddKeptAndSkipped(List<string> lines, IReadOnlyList<StatusEntry> files, int skipped)
+    {
+        if (files.Any(entry =>
+            entry.Kind != StatusEntryKind.Untracked && entry.IndexChange != FileChangeKind.Unmodified))
+        {
+            lines.Add("Staged changes are kept.");
+        }
+
+        if (skipped > 0)
+        {
+            lines.Add($"{CountText.Plural(skipped, "conflicted, submodule or unreadable-name file")} left out.");
+        }
+    }
 }

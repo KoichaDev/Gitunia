@@ -19,7 +19,8 @@ public static class MarkTexts
             MarkKind.RemoteBranch => ("remote branch", "remote branches"),
             MarkKind.Tag => ("tag", "tags"),
             MarkKind.Worktree => ("worktree", "worktrees"),
-            _ => ("stash", "stashes"),
+            MarkKind.Stash => ("stash", "stashes"),
+            _ => ("file", "files"),
         };
 
         return $"{CountText.Plural(marks.Count, one, many)} marked";

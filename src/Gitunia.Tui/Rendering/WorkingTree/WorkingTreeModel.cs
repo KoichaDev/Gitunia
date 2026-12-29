@@ -1,4 +1,5 @@
 using Gitunia.Core.Editing;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Tui.Rendering.Diff;
@@ -16,6 +17,7 @@ namespace Gitunia.Tui.Rendering.WorkingTree;
 /// <param name="IsCommitting">A commit runs, so the box is read-only.</param>
 /// <param name="IsDiffZoomed">The diff has focus and fills the whole view.</param>
 /// <param name="ListWidth">Columns of the file lists the user set, null for automatic.</param>
+/// <param name="Marks">The marked rows of the tab, null for none.</param>
 public sealed record WorkingTreeModel(
     WorkingTreeState? Tree,
     PaneKind Focused,
@@ -26,4 +28,5 @@ public sealed record WorkingTreeModel(
     bool IsEditing = false,
     bool IsDiffZoomed = false,
     bool IsCommitting = false,
-    int? ListWidth = null);
+    int? ListWidth = null,
+    MarkSet? Marks = null);

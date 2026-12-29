@@ -1,3 +1,4 @@
+using Gitunia.Core.Marks;
 using Gitunia.Core.Running;
 using Gitunia.Core.Staging;
 using Gitunia.Core.Workspaces.Tabs;
@@ -32,7 +33,13 @@ public sealed record DiscardFilesEffect(
     TabId TabId,
     RepositoryLocation Location,
     IReadOnlyList<StatusEntry> Files,
-    int Skipped) : DiscardEffect(TabId, Location);
+    int Skipped) : DiscardEffect(TabId, Location), IBulkEffect
+{
+    /// <summary>The files are the marked ones.</summary>
+    public bool IsMarked { get; init; }
+
+    bool IBulkEffect.UsesMarks => IsMarked;
+}
 
 /// <summary>Discard one file whole, or the hunk or lines picked in its diff.</summary>
 /// <param name="TabId">The tab.</param>

@@ -226,6 +226,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>.` | Normal | `menu.open-for-row` | Open the actions menu of the selected row |
 | `<space>gb` | Normal | `blame.open` | Blame the selected file (at the shown commit, or the working tree file) |
 | `<space>H` | Normal | `file-history.open` | Open the history of the selected file, renames followed |
+| `Tab` | Normal, Visual | `mark.toggle` | Mark or unmark the row (Esc clears the marks) |
 | `<space>or` | Normal | `repo.refresh` | Refresh the repository |
 | `y` | Normal | `working-tree.copy-path` | Copy the file or folder path |
 | `h` `Left` | Normal | `working-tree.collapse` | Close the folder, else go to the parent folder |
@@ -264,6 +265,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>.` | Normal | `menu.open-for-row` | Open the actions menu of the selected row |
 | `<space>gb` | Normal | `blame.open` | Blame the selected file (at the shown commit, or the working tree file) |
 | `<space>H` | Normal | `file-history.open` | Open the history of the selected file, renames followed |
+| `Tab` | Normal, Visual | `mark.toggle` | Mark or unmark the row (Esc clears the marks) |
 | `<space>or` | Normal | `repo.refresh` | Refresh the repository |
 | `y` | Normal | `working-tree.copy-path` | Copy the file or folder path |
 | `h` `Left` | Normal | `working-tree.collapse` | Close the folder, else go to the parent folder |

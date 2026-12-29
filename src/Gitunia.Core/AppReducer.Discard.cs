@@ -19,7 +19,10 @@ public static partial class AppReducer
             tab.WorkingTree,
             tab.Running.IsRunning(RunningOperationKind.Discard) || tab.Running.IsRunning(RunningOperationKind.Staging),
             tab.Running.Excludes(RunningOperationKind.Discard),
-            ByteExactFileSystems.IsSupportedHere);
+            ByteExactFileSystems.IsSupportedHere)
+        {
+            Marks = tab.Marks,
+        };
         var effects = DiscardReducer.Reduce(command, context);
         var changed = ApplyRunning(state, tab, command, effects);
         if (command is DiscardConfirmed { EndsRange: true } && effects.Any(effect => effect is DiscardEffect))

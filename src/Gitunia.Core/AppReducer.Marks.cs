@@ -35,8 +35,10 @@ public static partial class AppReducer
                 continue;
             }
 
-            var isUsed = update.Effects.Any(effect => effect is IBulkEffect bulk && bulk.TabId == tab.Id);
-            var marks = isUsed ? MarkSet.None : tab.Marks.Retain(SidebarMarks.Existing(tab, tab.Marks.Kind));
+            var isUsed = update.Effects.Any(effect => effect is IBulkEffect bulk
+                && bulk.UsesMarks
+                && bulk.TabId == tab.Id);
+            var marks = isUsed ? MarkSet.None : Surviving(tab);
             if (!ReferenceEquals(marks, tab.Marks))
             {
                 next = WithTab(next, tab with { Marks = marks });
@@ -44,5 +46,16 @@ public static partial class AppReducer
         }
 
         return next;
+    }
+
+    // The marks whose rows are still there. Files are kept while the status is not loaded.
+    private static MarkSet Surviving(RepositoryState tab)
+    {
+        if (WorkingMarks.SectionOf(tab.Marks.Kind) is not { } section)
+        {
+            return tab.Marks.Retain(SidebarMarks.Existing(tab, tab.Marks.Kind));
+        }
+
+        return tab.WorkingTree is { } tree ? tab.Marks.Retain(WorkingMarks.Existing(tree, section)) : tab.Marks;
     }
 }

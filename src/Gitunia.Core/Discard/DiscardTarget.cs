@@ -20,7 +20,11 @@ public sealed record DiscardFile(StatusEntry Entry) : DiscardTarget;
 /// <summary>Several whole files (a folder or a Visual range of the Unstaged list), reported as a count.</summary>
 /// <param name="Files">The files the dialog counted; conflicted, submodule and unreadable-name files are not in it.</param>
 /// <param name="Skipped">How many picked files were left out.</param>
-public sealed record DiscardFiles(IReadOnlyList<StatusEntry> Files, int Skipped) : DiscardTarget;
+public sealed record DiscardFiles(IReadOnlyList<StatusEntry> Files, int Skipped) : DiscardTarget
+{
+    /// <summary>The files are the marked ones, so starting the discard uses up the marks.</summary>
+    public bool IsMarked { get; init; }
+}
 
 /// <summary>The hunk or the Visual lines of the Unstaged diff of one file.</summary>
 /// <param name="Selection">The file and the changed lines taken from what was on screen.</param>

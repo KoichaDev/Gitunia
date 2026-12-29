@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Specialized;
 using Gitunia.Core.Jump.Models;
 using Gitunia.Core.Lists;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Tui.Rendering.Graph;
@@ -24,6 +25,9 @@ public sealed class WorkingTreeListSource(WorkingTreeSection section, GraphGlyph
 
     /// <summary>The working tree the rows come from, null while the status is not loaded.</summary>
     public WorkingTreeState? Tree => _tree;
+
+    /// <summary>The marked rows of the active tab; a marked file shows the mark before its path.</summary>
+    public MarkSet Marks { get; set; } = MarkSet.None;
 
     /// <summary>The list this source shows.</summary>
     public WorkingTreeSection Section => section;
@@ -106,7 +110,7 @@ public sealed class WorkingTreeListSource(WorkingTreeSection section, GraphGlyph
     }
 
     /// <inheritdoc />
-    public bool HasRowMenu(int item) => _tree?.SelectionAt(section, item) is { IsFolder: false };
+    public bool HasRowMenu(int item) => _tree?.SelectionAt(section, item) is not null;
 
     public bool IsMarked(int item) => false;
 
@@ -133,7 +137,8 @@ public sealed class WorkingTreeListSource(WorkingTreeSection section, GraphGlyph
             isSelected,
             glyphs,
             JumpLabelOf(listView, item),
-            _pathStyle);
+            _pathStyle,
+            Marks);
         var shown = RowMenuMarker.Apply(
             PanePadding.Wrap(RowMenuMarker.WithReserve(line, reserved), padding),
             paneWidth,

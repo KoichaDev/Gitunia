@@ -1,3 +1,4 @@
+using Gitunia.Core.Marks;
 using Gitunia.Core.Running;
 using Gitunia.Core.Workspaces.Tabs;
 using Gitunia.Git.Repositories.Models;
@@ -34,7 +35,10 @@ public sealed record StagePathsEffect(
     StagingPlan Plan,
     bool IsStage,
     bool IsUnborn,
-    StagingFollow Follow) : StagingEffect(TabId, Location);
+    StagingFollow Follow) : StagingEffect(TabId, Location), IBulkEffect
+{
+    bool IBulkEffect.UsesMarks => Plan.IsMarked;
+}
 
 /// <summary>Stage or unstage the hunk or lines picked in a diff.</summary>
 /// <param name="TabId">The tab.</param>

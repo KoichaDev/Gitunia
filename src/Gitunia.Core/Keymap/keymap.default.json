@@ -299,6 +299,8 @@
   { "action": "diff.scroll-half-page-up", "view": "DetailFiles", "modes": ["Normal"], "keys": ["U"] },
   { "action": "mark.toggle", "view": "Sidebar", "modes": ["Normal"], "keys": ["Tab"] },
   { "action": "mark.toggle", "view": "MarkList", "modes": ["Insert"], "keys": ["Tab"] },
+  { "action": "mark.toggle", "view": "WorkingUnstaged", "modes": ["Normal", "Visual"], "keys": ["Tab"] },
+  { "action": "mark.toggle", "view": "WorkingStaged", "modes": ["Normal", "Visual"], "keys": ["Tab"] },
   { "action": "sidebar.expand", "view": "Sidebar", "modes": ["Normal"], "keys": ["l", "Right"] },
   { "action": "sidebar.activate", "view": "Sidebar", "modes": ["Normal"], "keys": ["Enter"] },
   { "action": "sidebar.collapse", "view": "Sidebar", "modes": ["Normal"], "keys": ["h", "Left"] },

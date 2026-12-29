@@ -17,7 +17,10 @@ public static partial class AppReducer
             tab.WorkingTree,
             tab.Operation is not null,
             tab.Running.IsRunning(RunningOperationKind.Staging),
-            tab.Running.Excludes(RunningOperationKind.Staging));
+            tab.Running.Excludes(RunningOperationKind.Staging))
+        {
+            Marks = tab.Marks,
+        };
         var update = StagingReducer.Reduce(command, context);
         var changed = ApplyRunning(state, tab, command, update.Effects);
 

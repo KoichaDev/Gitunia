@@ -1,4 +1,5 @@
 using Gitunia.App;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Workspaces;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Repositories;
@@ -48,6 +49,8 @@ public sealed class WorkingTreePresenter
             _panes.StagedSource.SetPathStyle(pathStyle);
             _panes.UnstagedSource.Update(tab?.WorkingTree);
             _panes.StagedSource.Update(tab?.WorkingTree);
+            _panes.UnstagedSource.Marks = tab?.Marks ?? MarkSet.None;
+            _panes.StagedSource.Marks = tab?.Marks ?? MarkSet.None;
             _view.ShowWorkingTree(isShown);
             var selection = tab?.WorkingTree?.Selection;
             Select(_panes.WorkingUnstaged, selection is { Section: WorkingTreeSection.Unstaged } ? selection.Index : null);

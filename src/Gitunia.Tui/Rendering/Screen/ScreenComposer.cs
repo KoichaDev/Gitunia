@@ -1,3 +1,4 @@
+using Gitunia.Core.Marks;
 using Gitunia.Core.Graph;
 using Gitunia.Core.Keymap.Repeat;
 using Gitunia.Core.Lists;
@@ -164,9 +165,11 @@ public static class ScreenComposer
         var padding = PanePadding.ColumnsFor(width);
         var overlays = new List<PaneLines>();
         AddWorkingList(
-            overlays, tree, WorkingTreeSection.Unstaged, rects.Unstaged, working.UnstagedTop, isUnstagedFocused, padding, glyphs);
+            overlays, tree, WorkingTreeSection.Unstaged, rects.Unstaged, working.UnstagedTop, isUnstagedFocused,
+            padding, glyphs, working.Marks);
         AddWorkingList(
-            overlays, tree, WorkingTreeSection.Staged, rects.Staged, working.StagedTop, isStagedFocused, padding, glyphs);
+            overlays, tree, WorkingTreeSection.Staged, rects.Staged, working.StagedTop, isStagedFocused,
+            padding, glyphs, working.Marks);
         if (!rects.Diff.IsEmpty)
         {
             var diffRows = WorkingTreePaneRenderer.DiffLines(working.Diff, rects.Diff, padding, glyphs);
@@ -227,13 +230,15 @@ public static class ScreenComposer
         int top,
         bool isFocused,
         int padding,
-        GraphGlyphSet glyphs)
+        GraphGlyphSet glyphs,
+        MarkSet? marks)
     {
         if (!rect.IsEmpty)
         {
             var cursor = tree?.Selection is { } selection && selection.Section == section ? selection.Index : -1;
             var shownTop = ListViewport.EdgeTopFor(cursor, top, rect.Height);
-            var rows = WorkingTreePaneRenderer.ListLines(tree, section, rect, shownTop, true, padding, glyphs);
+            var rows = WorkingTreePaneRenderer.ListLines(
+                tree, section, rect, shownTop, true, padding, glyphs, marks: marks);
             overlays.Add(new PaneLines(rect.X, rect.Y, rows, isFocused ? SegmentSelection.Focused : SegmentSelection.Dim));
         }
     }

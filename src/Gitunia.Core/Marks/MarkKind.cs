@@ -8,4 +8,6 @@ public enum MarkKind
     Tag,
     Worktree,
     Stash,
+    UnstagedFile,
+    StagedFile,
 }

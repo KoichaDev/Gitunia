@@ -2,9 +2,11 @@ using Gitunia.Core.Conflicts;
 using System.Globalization;
 using Gitunia.Core.Jump.Models;
 using Gitunia.Core.Keymap.Repeat;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Text;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Core.Workspaces.Tabs;
+using Gitunia.Git.Status.Models;
 using Gitunia.Tui.Rendering.Diff;
 using Gitunia.Tui.Rendering.Graph;
 using Gitunia.Tui.Rendering.Panes;
@@ -60,6 +62,7 @@ public static class WorkingTreePaneRenderer
     /// <param name="glyphs">The character set.</param>
     /// <param name="jump">The quick-jump label of the row, null for none.</param>
     /// <param name="pathStyle">How a file row shows its path.</param>
+    /// <param name="marks">The marked rows of the tab, null for none.</param>
     public static StyledLine RenderRow(
         WorkingTreeState? tree,
         WorkingTreeSection section,
@@ -68,7 +71,8 @@ public static class WorkingTreePaneRenderer
         bool isSelected,
         GraphGlyphSet glyphs,
         JumpLabel? jump = null,
-        FilePathStyle pathStyle = FilePathStyle.FullPath)
+        FilePathStyle pathStyle = FilePathStyle.FullPath,
+        MarkSet? marks = null)
     {
         var count = Count(tree, section);
         if (tree is not null && item >= 0 && item < count)
@@ -78,14 +82,23 @@ public static class WorkingTreePaneRenderer
             if (!rows.IsTree)
             {
                 return WorkingTreeRowRenderer.Render(
-                    entries[item], section, width, isSelected, glyphs, jump, pathStyle);
+                    entries[item],
+                    section,
+                    width,
+                    isSelected,
+                    glyphs,
+                    jump,
+                    pathStyle,
+                    IsMarked(marks, section, entries[item]));
             }
 
             var row = rows[item];
             if (!row.IsFolder)
             {
+                var entry = entries[row.EntryIndex];
+
                 return WorkingTreeRowRenderer.RenderTreeFile(
-                    entries[row.EntryIndex], row, section, width, isSelected, glyphs, jump);
+                    entry, row, section, width, isSelected, glyphs, jump, IsMarked(marks, section, entry));
             }
 
             var isClosed = tree.CollapsedOf(section).Contains(row.FolderPath);
@@ -140,7 +153,8 @@ public static class WorkingTreePaneRenderer
         bool hasCursor,
         int padding,
         GraphGlyphSet glyphs,
-        FilePathStyle pathStyle = FilePathStyle.FullPath)
+        FilePathStyle pathStyle = FilePathStyle.FullPath,
+        MarkSet? marks = null)
     {
         var width = PanePadding.TextWidth(rect.Width, padding);
         var cursor = hasCursor && tree?.Selection is { } selection && selection.Section == section ? selection.Index : -1;
@@ -148,7 +162,7 @@ public static class WorkingTreePaneRenderer
         for (var offset = 0; offset < rect.Height; offset++)
         {
             var item = top + offset;
-            var row = RenderRow(tree, section, item, width, item == cursor, glyphs, null, pathStyle);
+            var row = RenderRow(tree, section, item, width, item == cursor, glyphs, null, pathStyle, marks);
             lines.Add(PanePadding.Wrap(row, padding));
         }
 
@@ -238,6 +252,9 @@ public static class WorkingTreePaneRenderer
     /// <summary>The rows of the message box until the editor exists.</summary>
     public static IReadOnlyList<StyledLine> MessagePlaceholderLines(PaneRect rect, int padding, GraphGlyphSet glyphs) =>
         PlaceholderLines(MessagePlaceholderText, rect, padding, glyphs);
+
+    private static bool IsMarked(MarkSet? marks, WorkingTreeSection section, StatusEntry entry) =>
+        marks?.Contains(WorkingMarks.KindOf(section), entry.Path) == true;
 
     // Greedy word wrap, so a long empty-state sentence stays whole in a narrow list.
     private static List<string> WrapWords(string text, int width)

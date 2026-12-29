@@ -4,6 +4,7 @@ using Gitunia.Core.Keymap;
 using Gitunia.Core.Effects;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Lists;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Staging;
 using Gitunia.Core.Status;
 using Gitunia.Core.Text;
@@ -20,7 +21,8 @@ namespace Gitunia.Core.Discard;
 /// <summary>
 /// Discards unstaged changes (ux-workflows.md, workflow 2, "Discard"), as pure transitions
 /// <c>(DiscardCommand, DiscardContext) -> Effects</c>: a file from the Unstaged list, the files of a folder or a Visual
-/// range, or the hunk or Visual lines of its diff. Nothing is undoable, so nothing runs before the user answers <c>y</c>
+/// range, the marked files, or the hunk or Visual lines of its diff. Nothing is
+/// undoable, so nothing runs before the user answers <c>y</c>
 /// in a dialog that names what is lost; the answer carries that target, taken from the lists or the diff when the dialog
 /// opened, so a cursor that moved meanwhile changes nothing. One discard runs per tab and it excludes staging and the
 /// other operations that write the index or the working tree.
@@ -108,6 +110,13 @@ public static class DiscardReducer
             return AskRange(tree, range, context);
         }
 
+        // Only the key of the list takes the marks: the diff sends this command for the file it shows.
+        var marked = context.Marks.Of(MarkKind.UnstagedFile);
+        if (context.FocusedPane == PaneKind.WorkingUnstaged && !marked.IsEmpty)
+        {
+            return AskMarked(tree, marked, context);
+        }
+
         if (tree.Selection is { IsFolder: true, Section: WorkingTreeSection.Unstaged } folder)
         {
             return AskFolder(tree, folder.Path, context);
@@ -152,6 +161,30 @@ public static class DiscardReducer
         var picked = rows.EntriesOfRows(first, last).Select(index => tree.Unstaged[index]).ToList();
 
         return AskEntries(picked, null, true, context);
+    }
+
+    // The dialog names the marked files; those that cannot be discarded stay out of it and are counted.
+    private static ImmutableArray<AppEffect> AskMarked(
+        WorkingTreeState tree,
+        ImmutableArray<string> marked,
+        DiscardContext context)
+    {
+        var picked = WorkingMarks.Marked(tree, WorkingTreeSection.Unstaged, marked);
+        if (picked is [var conflicted] && CanOfferConflictDiscard(conflicted))
+        {
+            return [new CheckConflictDiscardEffect(context.TabId, context.Location, conflicted)];
+        }
+
+        var usable = picked.Where(entry => Refusal(entry, context).Length == 0).ToList();
+        if (usable.Count == 0)
+        {
+            return Refuse(picked.Count == 0 ? SelectNotice : Refusal(picked[0], context));
+        }
+
+        var skipped = picked.Count - usable.Count;
+        var target = new DiscardFiles(usable, skipped) { IsMarked = true };
+
+        return Ask(DiscardPrompts.ForMarked(usable, skipped), context, target, false);
     }
 
     // The folder's dialog names the folder and counts every file under it, hidden ones in a closed folder included.
@@ -285,7 +318,8 @@ public static class DiscardReducer
             DiscardConflictFile conflict =>
                 [new DiscardConflictEffect(tabId, location, conflict.File, conflict.Stash)],
             DiscardFile file => [FileEffect(tabId, location, file.Entry)],
-            DiscardFiles files => [new DiscardFilesEffect(tabId, location, files.Files, files.Skipped)],
+            DiscardFiles files =>
+                [new DiscardFilesEffect(tabId, location, files.Files, files.Skipped) { IsMarked = files.IsMarked }],
             DiscardLines lines => [LinesEffect(tabId, location, lines)],
             _ => throw new UnhandledCommandException(confirmed),
         };

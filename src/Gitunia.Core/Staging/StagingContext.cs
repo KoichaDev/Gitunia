@@ -1,3 +1,4 @@
+using Gitunia.Core.Marks;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Core.Workspaces.Tabs;
@@ -20,4 +21,8 @@ public sealed record StagingContext(
     WorkingTreeState? Tree,
     bool HasOperation,
     bool IsBusy,
-    bool IsBlocked);
+    bool IsBlocked)
+{
+    /// <summary>The marked rows of the tab: stage and unstage take those of the focused list.</summary>
+    public MarkSet Marks { get; init; } = MarkSet.None;
+}

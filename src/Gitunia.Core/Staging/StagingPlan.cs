@@ -14,6 +14,9 @@ public sealed record StagingPlan(IReadOnlyList<string> Paths, string Name, int C
     /// <summary>The plan stages a file the conflict editor just saved with every conflict resolved.</summary>
     public bool IsSavedResolve { get; init; }
 
+    /// <summary>The plan takes the marked files, so starting it uses up the marks.</summary>
+    public bool IsMarked { get; init; }
+
     /// <summary>A plan that refuses with <paramref name="notice"/>.</summary>
     public static StagingPlan Refused(string notice) => new([], string.Empty, 0, 0, notice);
 

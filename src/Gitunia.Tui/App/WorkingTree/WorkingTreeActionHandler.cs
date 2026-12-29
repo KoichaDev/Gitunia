@@ -98,6 +98,10 @@ public sealed partial class WorkingTreeActionHandler(
             // q quits from every pane (#333); an active range ended first, above.
             return false;
         }
+        else if (TryMark(tab, action) || TryClearMarks(tab, action))
+        {
+            // Tab marked a file (or moved on), or Esc cleared the marks.
+        }
         else if (TryFileJump(tab, action, count))
         {
             // ]f and [f picked another file of the list the diff follows (or said there is none).

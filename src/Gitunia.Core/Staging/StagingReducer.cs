@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Gitunia.Core.Effects;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Overlays;
 using Gitunia.Core.Status;
 using Gitunia.Core.Text;
@@ -76,13 +77,21 @@ public static class StagingReducer
             return busy;
         }
 
+        // A Visual range is the newer pick, and stage all takes everything: the marks count only without either.
+        var marked = context.Marks.Of(WorkingMarks.KindOf(section));
+        var takesMarks = !marked.IsEmpty && !isAll && requested.Range is null;
         var conflicted = StagingPlanner.ConflictedUnderCursor(tree);
-        if (isStage && !isAll && requested.Range is null && conflicted is not null)
+        if (isStage && !isAll && !takesMarks && requested.Range is null && conflicted is not null)
         {
             return AskResolved(conflicted, context);
         }
 
         var plan = StagingPlanner.For(tree, section, isAll, requested.Range);
+        if (takesMarks)
+        {
+            plan = StagingPlanner.Marked(tree, section, marked);
+        }
+
         if (plan.Notice.Length > 0)
         {
             return Refuse(plan.Notice);

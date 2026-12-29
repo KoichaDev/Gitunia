@@ -1,4 +1,6 @@
+using System.Collections.Immutable;
 using Gitunia.Core.Lists;
+using Gitunia.Core.Marks;
 using Gitunia.Core.Text;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Git.Diff.Models;
@@ -8,7 +10,8 @@ using Gitunia.Git.Status.Models;
 namespace Gitunia.Core.Staging;
 
 /// <summary>Works out which paths a staging key touches, from the lists as they are on screen: the file under the
-/// cursor, the files under a folder row, the files of a Visual range, or every file of a list. Conflicted files are
+/// cursor, the files under a folder row, the files of a Visual range, the marked files, or every file of a list.
+/// Conflicted files are
 /// skipped everywhere but when one is marked resolved on its own.</summary>
 public static class StagingPlanner
 {
@@ -45,6 +48,17 @@ public static class StagingPlanner
         var paths = usable.SelectMany(entry => PathsOf(entry, section));
 
         return StagingPlan.For([.. paths], string.Empty, usable.Count, skipped);
+    }
+
+    /// <summary>The marked files of the list; conflicted ones are skipped like in stage all.</summary>
+    public static StagingPlan Marked(
+        WorkingTreeState tree,
+        WorkingTreeSection section,
+        ImmutableArray<string> marked)
+    {
+        var picked = WorkingMarks.Marked(tree, section, marked);
+
+        return Of(picked, section, null) with { IsMarked = true };
     }
 
     /// <summary>The plan that stages one conflicted file as resolved.</summary>

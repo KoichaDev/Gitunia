@@ -138,6 +138,12 @@ public static class RowActions
         ActionIds.BlameOpen,
     ];
 
+    /// <summary>The actions on a file row of a Changes view list, which can be marked.</summary>
+    public static IReadOnlyList<ActionId> OfWorkingFileRow { get; } = [.. OfFileRow, ActionIds.MarkToggle];
+
+    /// <summary>The actions on a folder row of a Changes view list.</summary>
+    public static IReadOnlyList<ActionId> OfFolderRow { get; } = [ActionIds.MarkToggle];
+
     /// <summary>The graph row actions; Open details is left out while the details pane is hidden (#490).</summary>
     public static IReadOnlyList<ActionId> OfGraphRowFor(bool detailsVisible) => OfGraphRowFor(detailsVisible, false);
 

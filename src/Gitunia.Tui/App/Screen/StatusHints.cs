@@ -1,3 +1,4 @@
+using Gitunia.Core.Marks;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Operations;
 using Gitunia.App;
@@ -175,9 +176,9 @@ public sealed class StatusHints(
             return HintSet.ForGraphComparing();
         }
 
-        if (view is { FocusedPane: PaneKind.Sidebar } && host.Workspace.ActiveTab is { Marks.IsEmpty: false })
+        if (MarkedHints() is { } marked)
         {
-            return HintSet.ForSidebarMarked();
+            return marked;
         }
 
         var focused = view?.FocusedPane ?? PaneKind.Graph;
@@ -187,6 +188,29 @@ public sealed class StatusHints(
             context.DiffView.IsShowingContent,
             OnConflictedFile(),
             OnRefusedConflictedFile());
+    }
+
+    // The hints of a pane whose own rows are marked, null otherwise.
+    private IReadOnlyList<KeyHint>? MarkedHints()
+    {
+        if (host.Workspace.ActiveTab is not { Marks.IsEmpty: false } tab)
+        {
+            return null;
+        }
+
+        var focused = tab.View.FocusedPane;
+        var section = WorkingMarks.SectionOf(tab.Marks.Kind);
+        if (section is null)
+        {
+            return focused == PaneKind.Sidebar ? HintSet.ForSidebarMarked() : null;
+        }
+
+        if (!WorkingPanes.IsList(focused) || WorkingPanes.SectionOf(focused) != section)
+        {
+            return null;
+        }
+
+        return HintSet.ForFilesMarked(section.Value);
     }
 
     // The working tree has conflicted files (a stopped operation or a stash pop):

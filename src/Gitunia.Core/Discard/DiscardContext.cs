@@ -1,3 +1,4 @@
+using Gitunia.Core.Marks;
 using Gitunia.Core.Workspaces.Panes;
 using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Core.Workspaces.Tabs;
@@ -20,4 +21,8 @@ public sealed record DiscardContext(
     WorkingTreeState? Tree,
     bool IsBusy,
     bool IsBlocked,
-    bool CanDeleteInvalidNames);
+    bool CanDeleteInvalidNames)
+{
+    /// <summary>The marked rows of the tab: the discard key in the Unstaged list takes the marked files.</summary>
+    public MarkSet Marks { get; init; } = MarkSet.None;
+}

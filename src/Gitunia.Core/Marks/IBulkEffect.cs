@@ -10,4 +10,7 @@ public interface IBulkEffect
 {
     /// <summary>The tab whose marks the action used up.</summary>
     TabId TabId { get; }
+
+    /// <summary>False for an effect that also serves the cursor row and this time did not take the marks.</summary>
+    bool UsesMarks => true;
 }

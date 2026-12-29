@@ -217,6 +217,7 @@ public static partial class HintSet
         new("<space>a", "stage", [ActionIds.WorkingTreeStage]),
         new("Enter", HintVerb.Open, [ActionIds.WorkingTreeOpenDiff]),
         WorkingTreeFold,
+        new("Tab", HintVerb.Mark, [ActionIds.MarkToggle]),
         PaneMove,
         new("<space>c", "message", [ActionIds.WorkingTreeWriteMessage]),
         new("<space>d", "discard", [ActionIds.WorkingTreeDiscard]),
@@ -226,6 +227,14 @@ public static partial class HintSet
         new("<space>gb", "blame", [ActionIds.BlameOpen]),
         new("<space>j", "quick jump", [ActionIds.QuickJump]),
         PaneJumps,
+    ];
+
+    private static readonly ImmutableArray<KeyHint> WorkingUnstagedMarked =
+    [
+        .. Pinned,
+        new("Tab", HintVerb.Mark, [ActionIds.MarkToggle]),
+        new("Esc", HintVerb.Clear, [ActionIds.NavigateBack]),
+        .. WorkingUnstaged.Skip(Pinned.Length).Where(hint => hint.Description != HintVerb.Mark),
     ];
 
     // The cursor is on a conflicted file: the editor is the first pane hint, so a narrow bar cuts the others (#742).
@@ -264,6 +273,7 @@ public static partial class HintSet
         new("<space>u", "unstage", [ActionIds.WorkingTreeUnstage]),
         new("Enter", HintVerb.Open, [ActionIds.WorkingTreeOpenDiff]),
         WorkingTreeFold,
+        new("Tab", HintVerb.Mark, [ActionIds.MarkToggle]),
         PaneMove,
         new("<space>c", "message", [ActionIds.WorkingTreeWriteMessage]),
         new("<space>U", "unstage all", [ActionIds.WorkingTreeUnstageAll]),
@@ -271,6 +281,14 @@ public static partial class HintSet
         new("<space>gb", "blame", [ActionIds.BlameOpen]),
         new("<space>j", "quick jump", [ActionIds.QuickJump]),
         PaneJumps,
+    ];
+
+    private static readonly ImmutableArray<KeyHint> WorkingStagedMarked =
+    [
+        .. Pinned,
+        new("Tab", HintVerb.Mark, [ActionIds.MarkToggle]),
+        new("Esc", HintVerb.Clear, [ActionIds.NavigateBack]),
+        .. WorkingStaged.Skip(Pinned.Length).Where(hint => hint.Description != HintVerb.Mark),
     ];
 
     private static readonly ImmutableArray<KeyHint> WorkingMessage =

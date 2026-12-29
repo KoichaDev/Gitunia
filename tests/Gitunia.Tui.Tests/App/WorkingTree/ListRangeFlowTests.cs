@@ -60,6 +60,51 @@ public sealed class ListRangeFlowTests : IDisposable
     }
 
     [Fact]
+    public async Task GivenTwoFilesMarkedWithTab_WhenStaging_ThenOnlyThoseGo()
+    {
+        _flow.Load(Modified("a.txt"), Modified("b.txt"), Modified("c.txt"));
+
+        _flow.Run(ActionIds.MarkToggle);
+        _flow.Run(ActionIds.ListDown);
+        _flow.Run(ActionIds.MarkToggle);
+        _flow.Run(ActionIds.WorkingTreeStage);
+        await _flow.WaitAsync();
+
+        Assert.Equal(["a.txt", "c.txt"], Assert.Single(_flow.Index.Staged));
+    }
+
+    [Fact]
+    public async Task GivenARangeMarkedWithTab_WhenStaging_ThenTheRangeEndsAndItsFilesGo()
+    {
+        _flow.Load(Modified("a.txt"), Modified("b.txt"), Modified("c.txt"));
+        _flow.Run(ActionIds.VisualToggle);
+        _flow.Run(ActionIds.ListDown);
+
+        _flow.Run(ActionIds.MarkToggle);
+
+        Assert.False(_flow.Visual.IsActive);
+
+        _flow.Run(ActionIds.ListBottom);
+        _flow.Run(ActionIds.WorkingTreeStage);
+        await _flow.WaitAsync();
+
+        Assert.Equal(["a.txt", "b.txt"], Assert.Single(_flow.Index.Staged));
+    }
+
+    [Fact]
+    public async Task GivenMarkedFiles_WhenPressingEscape_ThenTheMarksClearAndTheCursorRowIsStaged()
+    {
+        _flow.Load(Modified("a.txt"), Modified("b.txt"));
+        _flow.Run(ActionIds.MarkToggle);
+
+        _flow.Run(ActionIds.NavigateBack);
+        _flow.Run(ActionIds.WorkingTreeStage);
+        await _flow.WaitAsync();
+
+        Assert.Equal(["b.txt"], Assert.Single(_flow.Index.Staged));
+    }
+
+    [Fact]
     public async Task GivenARangeBuiltUpwards_WhenUnstaging_ThenTheFilesBetweenTheEndsAreUnstaged()
     {
         _flow.Load(StagedModified("a.txt"), StagedModified("b.txt"), StagedModified("c.txt"));

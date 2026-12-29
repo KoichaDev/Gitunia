@@ -4,6 +4,7 @@ using Gitunia.Core.Keymap;
 using Gitunia.Core.Keymap.Models;
 using Gitunia.Core.Keymap.Repeat;
 using Gitunia.Core.Workspaces.Panes;
+using Gitunia.Core.Workspaces.Repositories;
 using Gitunia.Git.History.Models;
 
 namespace Gitunia.Core.Hints;
@@ -19,6 +20,10 @@ public static partial class HintSet
 
     /// <summary>The hints of the sidebar while rows are marked.</summary>
     public static IReadOnlyList<KeyHint> ForSidebarMarked() => SidebarMarked;
+
+    /// <summary>The hints of a Changes view list that has marked files.</summary>
+    public static IReadOnlyList<KeyHint> ForFilesMarked(WorkingTreeSection section) =>
+        section == WorkingTreeSection.Staged ? WorkingStagedMarked : WorkingUnstagedMarked;
 
     public static IReadOnlyList<KeyHint> For(PaneKind pane) => pane switch
     {

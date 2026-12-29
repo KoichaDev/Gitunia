@@ -6,14 +6,16 @@ using Gitunia.Git.Commits.Models;
 using Gitunia.Git.Status.Models;
 using Gitunia.Tui.Rendering.Files;
 using Gitunia.Tui.Rendering.Graph;
+using Gitunia.Tui.Rendering.Sidebar;
 using Gitunia.Tui.Rendering.Styling;
 
 namespace Gitunia.Tui.Rendering.WorkingTree;
 
-/// <summary>Draws one file of the Unstaged or Staged list: its status letter and path (a rename as <c>old -&gt; new</c>).</summary>
+/// <summary>Draws one file of the Unstaged or Staged list: its status letter, the mark of a marked file and its path (a
+/// rename as <c>old -&gt; new</c>).</summary>
 public static class WorkingTreeRowRenderer
 {
-    /// <summary>Columns the status letter and the blank after it take before the path.</summary>
+    /// <summary>Columns the status letter and the blank (or mark) after it take before the path.</summary>
     public const int MarkColumns = 2;
 
     private const string ConflictMark = "!";
@@ -37,11 +39,12 @@ public static class WorkingTreeRowRenderer
         bool isSelected,
         GraphGlyphSet glyphs,
         JumpLabel? jump = null,
-        FilePathStyle pathStyle = FilePathStyle.FullPath)
+        FilePathStyle pathStyle = FilePathStyle.FullPath,
+        bool isMarked = false)
     {
         var mark = MarkOf(entry, section);
         var builder = new LineBuilder(width, glyphs.Ellipsis);
-        builder.Append(mark, RoleOf(mark)).Append(" ", SegmentRole.Plain);
+        builder.Append(mark, RoleOf(mark)).Append(Separator(isMarked, glyphs), SegmentRole.Plain);
         var conflict = ConflictSuffix(entry);
         if (jump is { } target)
         {
@@ -88,12 +91,13 @@ public static class WorkingTreeRowRenderer
         int width,
         bool isSelected,
         GraphGlyphSet glyphs,
-        JumpLabel? jump = null)
+        JumpLabel? jump = null,
+        bool isMarked = false)
     {
         var mark = MarkOf(entry, section);
         var builder = new LineBuilder(width, glyphs.Ellipsis);
         builder.Append(TreeRowText.Indent(row.Depth), SegmentRole.Plain);
-        builder.Append(mark, RoleOf(mark)).Append(" ", SegmentRole.Plain);
+        builder.Append(mark, RoleOf(mark)).Append(Separator(isMarked, glyphs), SegmentRole.Plain);
         var conflict = ConflictSuffix(entry);
         var name = TreeName(entry, row, section);
         var columns = Math.Max(0, builder.Remaining - TextWidth.Of(conflict));
@@ -228,6 +232,9 @@ public static class WorkingTreeRowRenderer
 
     /// <summary>The text with every lone surrogate replaced by the replacement character, so a terminal never gets a broken string.</summary>
     public static string Printable(string text) => PrintableText.Of(text);
+
+    private static string Separator(bool isMarked, GraphGlyphSet glyphs) =>
+        isMarked ? SidebarGlyphs.For(glyphs).Mark.ToString() : " ";
 
     private static SegmentRole RoleOf(string mark) => mark switch
     {

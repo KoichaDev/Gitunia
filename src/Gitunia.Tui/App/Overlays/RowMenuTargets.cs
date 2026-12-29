@@ -103,7 +103,7 @@ public sealed class RowMenuTargets(
             or DefaultKeymap.WorkingUnstagedView
             or DefaultKeymap.WorkingStagedView;
 
-    // Hangs at the selected file row; a folder row or an empty list has no menu.
+    // Hangs at the selected row; an empty list and a folder of the details pane have no menu.
     private RowMenuTarget? FileTarget(string view)
     {
         var list = view switch
@@ -119,7 +119,15 @@ public sealed class RowMenuTargets(
             return null;
         }
 
-        return new RowMenuTarget(RowActions.OfFileRow, AnchorOf(list), RowActions.FileRowTitle);
+        if (list.Source is WorkingTreeListSource working
+            && working.Tree?.SelectionAt(working.Section, selected) is { IsFolder: true })
+        {
+            return new RowMenuTarget(RowActions.OfFolderRow, AnchorOf(list));
+        }
+
+        var actions = list.Source is WorkingTreeListSource ? RowActions.OfWorkingFileRow : RowActions.OfFileRow;
+
+        return new RowMenuTarget(actions, AnchorOf(list), RowActions.FileRowTitle);
     }
 
     private static MenuAnchor AnchorOf(PaneListView list)

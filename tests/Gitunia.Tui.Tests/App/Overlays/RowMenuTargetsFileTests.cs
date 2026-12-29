@@ -21,17 +21,17 @@ public class RowMenuTargetsFileTests
         var target = TargetOf(fixture, DefaultKeymap.WorkingUnstagedView);
 
         Assert.NotNull(target);
-        Assert.Equal(RowActions.OfFileRow, target.Actions);
+        Assert.Equal(RowActions.OfWorkingFileRow, target.Actions);
         Assert.Equal(RowActions.FileRowTitle, target.Title);
     }
 
     [Fact]
-    public void GivenAFolderRowSelected_WhenOpeningTheRowMenu_ThenNoMenuIsOffered()
+    public void GivenAFolderRowSelected_WhenOpeningTheRowMenu_ThenItOffersOnlyMark()
     {
         using var fixture = new MainViewFixture();
         Show(fixture, selectUnstaged: 0, Tree(Modified("dir/a.cs")) with { PathStyle = FilePathStyle.Tree });
 
-        Assert.Null(TargetOf(fixture, DefaultKeymap.WorkingUnstagedView));
+        Assert.Equal(RowActions.OfFolderRow, TargetOf(fixture, DefaultKeymap.WorkingUnstagedView)!.Actions);
     }
 
     [Fact]

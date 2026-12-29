@@ -31,13 +31,13 @@ public class WorkingTreeListSourceRowMenuTests
     }
 
     [Fact]
-    public void GivenTheTreeStyle_WhenAskingAboutRows_ThenFolderRowsHaveNoMenuButTheirFilesHave()
+    public void GivenTheTreeStyle_WhenAskingAboutRows_ThenFolderRowsAndFileRowsHaveAMenu()
     {
         var source = new WorkingTreeListSource(WorkingTreeSection.Unstaged, GraphGlyphSet.Unicode);
         source.Update(Tree(Modified("dir/one.cs"), Modified("top.cs")) with { PathStyle = FilePathStyle.Tree });
 
         Assert.Equal(3, source.Count);
-        Assert.False(source.HasRowMenu(0));
+        Assert.True(source.HasRowMenu(0));
         Assert.True(source.HasRowMenu(1));
         Assert.True(source.HasRowMenu(2));
     }
