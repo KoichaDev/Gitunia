@@ -15,6 +15,26 @@ namespace Gitunia.Tui.Tests.Rendering.Overlays;
 public class RebaseEditorFrameBuilderTests
 {
     [Fact]
+    public void GivenARewordFromTheGraph_WhenRendering_ThenTwoBoxesSitInTheMiddleAndTheCaretFollowsTheFocus()
+    {
+        var state = State(2).BeginSplitEdit("Title\n\nBody");
+
+        var frame = RebaseEditorFrameBuilder.Build(state, 200, 50, GraphGlyphSet.Unicode)!;
+
+        Assert.Equal(140, frame.Width);
+        Assert.Equal(30, frame.Column);
+        Assert.Equal((50 - frame.Lines.Count) / 2, frame.Row);
+        Assert.Contains("Reword commit 1111111", frame.Lines[0].Text, StringComparison.Ordinal);
+        Assert.Contains("Title", frame.Lines[1].Text, StringComparison.Ordinal);
+        Assert.Contains("Commit description", frame.Lines[3].Text, StringComparison.Ordinal);
+        Assert.Contains("Body", frame.Lines[4].Text, StringComparison.Ordinal);
+        Assert.All(frame.Lines, line => Assert.Equal(frame.Width, TextWidth.Of(line.Text)));
+        Assert.Equal(1, RebaseEditorFrameBuilder.MessageCaret(state, 200, 50)!.Value.Line);
+        var described = state with { Edit = state.Edit!.Switch() };
+        Assert.Equal(4, RebaseEditorFrameBuilder.MessageCaret(described, 200, 50)!.Value.Line);
+    }
+
+    [Fact]
     public void GivenActions_WhenRenderingAt80x24_ThenEachRowShowsActionHashAndSubjectAndTheHighlightIsMarked()
     {
         var state = State(3).MoveTo(1).SetAction(RebaseTodoAction.Squash).MoveTo(2).SetAction(RebaseTodoAction.Drop);

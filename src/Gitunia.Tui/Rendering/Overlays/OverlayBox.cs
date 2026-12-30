@@ -162,6 +162,9 @@ public static class OverlayBox
         return Wrap(row.Line, glyphs);
     }
 
+    private static SegmentRole BorderRole(bool isFocused) =>
+        isFocused ? SegmentRole.FocusedBorder : SegmentRole.Border;
+
     private static LineBuilder Lead(int width, GraphGlyphSet glyphs, string lead, CaretField? field)
     {
         var builder = new LineBuilder(width, glyphs.Ellipsis);
@@ -217,19 +220,45 @@ public static class OverlayBox
         return Wrap(builder.Build(), glyphs, isSelected);
     }
 
-    public static StyledLine Bottom(int width, GraphGlyphSet glyphs)
+    /// <summary>The top rule of a titled box, with an optional note at its right end.</summary>
+    public static StyledLine Top(string title, string note, bool isFocused, int width, GraphGlyphSet glyphs)
+    {
+        var role = BorderRole(isFocused);
+        var ascii = glyphs.IsAscii;
+        var left = ascii ? '+' : glyphs.For(LineDirections.Down | LineDirections.Right);
+        var right = ascii ? '+' : glyphs.For(LineDirections.Down | LineDirections.Left);
+        var head = TextWidth.Fit($" {title} ", Math.Max(0, width - BorderWidth - 2), glyphs.Ellipsis);
+        var room = Math.Max(0, width - BorderWidth - 2 - TextWidth.Of(head));
+        var tail = note.Length == 0 ? string.Empty : TextWidth.Fit($" {note} ", room, glyphs.Ellipsis);
+        var rule = new string(glyphs.Horizontal, Math.Max(0, room - TextWidth.Of(tail)));
+
+        return new LineBuilder(width, glyphs.Ellipsis)
+            .Append($"{left}{glyphs.Horizontal}", role)
+            .Append(head, role)
+            .Append(rule, role)
+            .Append(tail, role)
+            .Append($"{glyphs.Horizontal}{right}", role)
+            .Build();
+    }
+
+    public static StyledLine Bottom(int width, GraphGlyphSet glyphs, bool isFocused = true)
     {
         var rule = glyphs.Horizontal;
         var ascii = glyphs.IsAscii;
         var text = (ascii ? '+' : glyphs.For(LineDirections.Up | LineDirections.Right))
             + new string(rule, Math.Max(0, width - BorderWidth))
             + (ascii ? '+' : glyphs.For(LineDirections.Up | LineDirections.Left));
-        return new LineBuilder(width, glyphs.Ellipsis).Append(text, SegmentRole.FocusedBorder).Build();
+        return new LineBuilder(width, glyphs.Ellipsis).Append(text, BorderRole(isFocused)).Build();
     }
 
-    public static StyledLine Wrap(StyledLine inner, GraphGlyphSet glyphs, bool isSelected = false)
+    public static StyledLine Wrap(
+        StyledLine inner,
+        GraphGlyphSet glyphs,
+        bool isSelected = false,
+        bool isFocused = true)
     {
-        var side = new StyledSegment(glyphs.For(LineDirections.Up | LineDirections.Down).ToString(), SegmentRole.FocusedBorder);
+        var rule = glyphs.For(LineDirections.Up | LineDirections.Down).ToString();
+        var side = new StyledSegment(rule, BorderRole(isFocused));
         return new StyledLine([side, .. inner.Segments, side], isSelected);
     }
 }

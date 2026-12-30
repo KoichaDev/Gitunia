@@ -11,8 +11,8 @@ public static partial class RebaseEditorFrameBuilder
     private const int MessageStartLine = 1;
     private const int MessageStartColumn = 2;
 
-    // With two boxes the description starts under the summary and its own heading.
-    private const int DescriptionStartLine = 3;
+    // With two boxes the description starts under the three lines of the summary box and its own top rule.
+    private const int DescriptionStartLine = 4;
 
     /// <summary>The caret's place in the frame while a message is typed; null otherwise.</summary>
     public static RebaseTextPlace? MessageCaret(RebaseEditorState state, int screenWidth, int screenHeight)
@@ -23,7 +23,7 @@ public static partial class RebaseEditorFrameBuilder
         }
 
         var row = edit.Editor.CursorRow - ShownTop(edit, rows);
-        var column = MessageEditorRenderer.CaretColumn(edit.Editor, MessageTextWidth(FrameWidth(screenWidth)));
+        var column = MessageEditorRenderer.CaretColumn(edit.Editor, MessageTextWidth(EditWidth(edit, screenWidth)));
 
         return new RebaseTextPlace(FocusedStartLine(edit) + row, MessageStartColumn + column, ShownTop(edit, rows));
     }
@@ -48,7 +48,7 @@ public static partial class RebaseEditorFrameBuilder
         var row = Math.Clamp(frameLine - FocusedStartLine(edit), -1, rows);
         var line = Math.Clamp(top + row, 0, edit.Editor.Lines.Count - 1);
         var offset = line == edit.Editor.CursorRow
-            ? MessageEditorRenderer.ScrollOffset(edit.Editor, MessageTextWidth(FrameWidth(screenWidth)))
+            ? MessageEditorRenderer.ScrollOffset(edit.Editor, MessageTextWidth(EditWidth(edit, screenWidth)))
             : 0;
 
         return new RebaseTextPlace(line, Math.Max(0, frameColumn - MessageStartColumn) + offset, top);
@@ -80,9 +80,6 @@ public static partial class RebaseEditorFrameBuilder
 
         return edit.IsSummary ? 1 : DescriptionRows(screenHeight);
     }
-
-    private static int DescriptionRows(int screenHeight) =>
-        MessageRows(screenHeight) - (DescriptionStartLine - MessageStartLine);
 
     private static int MessageRows(int screenHeight) =>
         Math.Min(MaximumMessageRows, screenHeight - ScreenMargin - MessageChromeRows);

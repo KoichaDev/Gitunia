@@ -31,7 +31,6 @@ public static partial class RebaseEditorFrameBuilder
     private const int ActionColumnWidth = 6;
     private const int ListStartLine = 2;
     private const string Note = "oldest first: the top commit is replayed first; squash and fixup meld upwards";
-    private const string DescriptionHeading = "Description";
     private const string DiscardHint = "Esc again discards the changes to the todo";
     private const string BlankMessageHint = "A reword needs a message";
 
@@ -61,6 +60,11 @@ public static partial class RebaseEditorFrameBuilder
         if (width < OverlayBox.MinimumWidth)
         {
             return null;
+        }
+
+        if (state.Edit is { IsSplit: true } split)
+        {
+            return BuildReword(split, screenWidth, screenHeight, glyphs);
         }
 
         if (state.Edit is not null)
@@ -174,20 +178,7 @@ public static partial class RebaseEditorFrameBuilder
 
         var hash = ShortHash.Of(edit.Hash);
         var lines = new List<StyledLine> { OverlayBox.Title($"Reword {hash}", width, glyphs) };
-        if (edit.Other is not { } other)
-        {
-            AddBox(lines, edit.Editor, rows, ShownTop(edit, rows), true, width, glyphs);
-        }
-        else
-        {
-            var summary = edit.IsSummary ? edit.Editor : other;
-            var description = edit.IsSummary ? other : edit.Editor;
-            var descriptionRows = DescriptionRows(screenHeight);
-            var top = edit.IsSummary ? 0 : ShownTop(edit, descriptionRows);
-            AddBox(lines, summary, 1, 0, edit.IsSummary, width, glyphs);
-            lines.Add(OverlayBox.Text(DescriptionHeading, width, glyphs, SegmentRole.Heading));
-            AddBox(lines, description, descriptionRows, top, !edit.IsSummary, width, glyphs);
-        }
+        AddBox(lines, edit.Editor, rows, ShownTop(edit, rows), true, width, glyphs);
 
         if (edit.IsBlank)
         {
@@ -217,7 +208,7 @@ public static partial class RebaseEditorFrameBuilder
         foreach (var line in rendered)
         {
             var padded = new StyledLine([new StyledSegment(" ", SegmentRole.Plain), .. line.Segments]);
-            lines.Add(OverlayBox.Wrap(padded, glyphs));
+            lines.Add(OverlayBox.Wrap(padded, glyphs, isFocused: isFocused));
         }
     }
 
