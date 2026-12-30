@@ -151,7 +151,7 @@ public static class RebaseEditorReducer
             || !context.IsActive
             || context.IsOverlayOpen
             || !string.Equals(tab.Head?.CommitHash, plan.Head, StringComparison.Ordinal)
-            || RebaseGuard.Refusal(tab, null) is not null)
+            || RebaseGuard.Refusal(tab, null, messagesOnly: true) is not null)
         {
             return Done(session, Post(RebaseReducer.ChangedNotice));
         }
@@ -517,7 +517,9 @@ public static class RebaseEditorReducer
         }
 
         var tab = context.Tab;
-        var note = RebaseGuard.AutoStashNote(tab);
+        var note = state.ChangesOnlyMessages
+            ? RebaseGuard.RewordChangesNote(tab)
+            : RebaseGuard.AutoStashNote(tab);
         var confirm = RebaseEditorTexts.ConfirmFor(state, RebaseReducer.CurrentBranch(tab.Refs), note);
 
         var accepted = new RebaseEditorStartConfirmed(tab.Id, state);
@@ -538,7 +540,7 @@ public static class RebaseEditorReducer
         }
 
         var moved = !string.Equals(tab.Head?.CommitHash, state.OldTip, StringComparison.Ordinal);
-        var refusal = RebaseGuard.Refusal(tab, state.Base.Onto);
+        var refusal = RebaseGuard.Refusal(tab, state.Base.Onto, state.ChangesOnlyMessages);
         if (moved || refusal is not null)
         {
             return Done(session, Post(refusal ?? ChangedNotice));

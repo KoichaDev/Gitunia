@@ -29,7 +29,8 @@ internal static class QuickRebases
         }
 
         var tab = context.Tab;
-        if (RebaseGuard.Refusal(tab, null) is { } refusal)
+        var messagesOnly = request.Kind == QuickRebaseKind.Reword;
+        if (RebaseGuard.Refusal(tab, null, messagesOnly) is { } refusal)
         {
             return [RebaseReducer.Post(refusal)];
         }

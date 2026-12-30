@@ -106,6 +106,64 @@ public class RebasePipelineTests
         Assert.Equal("Threed\n\nB", repository.Git("log", "-1", "--format=%B", "HEAD~1").Trim());
     }
 
+    [Theory]
+    [InlineData("HEAD", "Four")]
+    [InlineData("HEAD~1", "Three")]
+    public async Task GivenUncommittedChanges_WhenRewording_ThenTheMessageChangesAndTheChangesStay(
+        string revision,
+        string subject)
+    {
+        using var repository = Linear();
+        var path = Path.Combine(repository.WorkingTreePath, "one.txt");
+        File.WriteAllText(path, "changed\n");
+        using var pipeline = await FeaturePipeline.OpenAsync(QuickServices(), repository);
+        await pipeline.UntilAsync(() => pipeline.Host.Workspace.FindTab(pipeline.TabId)!.WorkingTree is not null);
+
+        pipeline.Dispatch(new QuickRebaseRequested(
+            pipeline.TabId,
+            QuickRebaseKind.Reword,
+            repository.Git("rev-parse", revision).Trim()));
+        await pipeline.UntilAsync(() => pipeline.Host.State.Shell.RebaseEditor.IsEditingMessage);
+        pipeline.Dispatch(new RebaseEditorKeyTyped(pipeline.TabId, new KeyEvent("!")));
+        pipeline.Dispatch(new RebaseEditorActionPressed(
+            pipeline.TabId,
+            ActionIds.RebaseEditorMessageSave,
+            null,
+            10));
+        pipeline.Answer(ConfirmAnswer.Yes);
+        await pipeline.UntilAsync(() => !pipeline.IsBusy && pipeline.Statuses.Log.Latest is not null);
+
+        Assert.Contains($"{subject}!", Subjects(repository));
+        Assert.Equal("changed\n", File.ReadAllText(path));
+        Assert.Equal("M one.txt", repository.Git("status", "--porcelain").Trim());
+    }
+
+    [Fact]
+    public async Task GivenStagedChanges_WhenRewordingTheTip_ThenTheyStayStaged()
+    {
+        using var repository = Linear();
+        File.WriteAllText(Path.Combine(repository.WorkingTreePath, "one.txt"), "staged\n");
+        repository.Git("add", "one.txt");
+        using var pipeline = await FeaturePipeline.OpenAsync(QuickServices(), repository);
+        await pipeline.UntilAsync(() => pipeline.Host.Workspace.FindTab(pipeline.TabId)!.WorkingTree is not null);
+        var tree = repository.Git("rev-parse", "HEAD^{tree}");
+
+        pipeline.Dispatch(new QuickRebaseRequested(pipeline.TabId, QuickRebaseKind.Reword, repository.Head));
+        await pipeline.UntilAsync(() => pipeline.Host.State.Shell.RebaseEditor.IsEditingMessage);
+        pipeline.Dispatch(new RebaseEditorKeyTyped(pipeline.TabId, new KeyEvent("!")));
+        pipeline.Dispatch(new RebaseEditorActionPressed(
+            pipeline.TabId,
+            ActionIds.RebaseEditorMessageSave,
+            null,
+            10));
+        pipeline.Answer(ConfirmAnswer.Yes);
+        await pipeline.UntilAsync(() => !pipeline.IsBusy && pipeline.Statuses.Log.Latest is not null);
+
+        Assert.Equal("Four!", Subjects(repository)[^1]);
+        Assert.Equal(tree, repository.Git("rev-parse", "HEAD^{tree}"));
+        Assert.Equal("M  one.txt", repository.Git("status", "--porcelain").TrimEnd());
+    }
+
     [Fact]
     public async Task GivenTheRootCommit_WhenFixingUp_ThenTheReasonIsShownAndNothingIsAsked()
     {

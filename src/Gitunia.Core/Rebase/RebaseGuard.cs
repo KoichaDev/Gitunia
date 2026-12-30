@@ -17,8 +17,9 @@ public static class RebaseGuard
     /// Why a rebase must not start in this tab, or null: an operation is in progress, HEAD is not on a branch with
     /// commits, <paramref name="sameCommit"/> is where the branch already is, or tracked files have changes
     /// (unless the user's <c>rebase.autoStash</c> lets git carry them over).
+    /// <paramref name="messagesOnly"/> lets changes through: a reword touches no file.
     /// </summary>
-    public static string? Refusal(RepositoryState tab, string? sameCommit)
+    public static string? Refusal(RepositoryState tab, string? sameCommit, bool messagesOnly = false)
     {
         if (tab.Operation is { } info)
         {
@@ -41,7 +42,7 @@ public static class RebaseGuard
             return $"{tab.Head.BranchName} is already at that commit: {UiTexts.NothingTo("rebase")}";
         }
 
-        if (tab.RebaseAutoStash)
+        if (tab.RebaseAutoStash || messagesOnly)
         {
             return null;
         }
@@ -71,6 +72,20 @@ public static class RebaseGuard
         var files = CountText.Plural(changed, "file");
         return $"{files} with uncommitted changes: git stashes them (rebase.autoStash) " +
             "and restores them afterwards; if that conflicts, the stash is kept.";
+    }
+
+    /// <summary>The Confirm line of a reword with uncommitted changes, or null when there are none.</summary>
+    public static string? RewordChangesNote(RepositoryState tab)
+    {
+        var changed = ChangedCount(tab);
+        if (changed == 0)
+        {
+            return null;
+        }
+
+        var files = CountText.Plural(changed, "file");
+        return $"{files} with uncommitted changes: they are kept. Rewording an older commit than the last " +
+            "one stashes and restores them, and staged changes come back unstaged.";
     }
 
     /// <summary>The force-push warning for a branch that tracks an upstream, or null.</summary>

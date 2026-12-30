@@ -4,6 +4,7 @@ using Gitunia.Git.Execution;
 using Gitunia.Git.Execution.Exceptions;
 using Gitunia.Git.Execution.Models;
 using Gitunia.Git.Operations;
+using Gitunia.Git.Operations.Models;
 using Gitunia.Git.Repositories;
 using Gitunia.Git.Repositories.Models;
 
@@ -31,6 +32,8 @@ public sealed class InteractiveRebaseWriter(
     private const string WorkDirectoryName = "gitunia-rebase";
 
     private const string TodoFileName = "todo";
+
+    private const string TipMessageFileName = "reword-tip.txt";
 
     private const string SequenceEditorVariable = "GIT_SEQUENCE_EDITOR";
 
@@ -145,11 +148,20 @@ public sealed class InteractiveRebaseWriter(
             Directory.Delete(directory, recursive: true);
         }
 
+        // Rewording changes no file, so uncommitted changes need not stop it.
+        var rewordsOnly = RewordsOnly(range, entries);
+        if (rewordsOnly && TipReword(entries, originalHead) is { } tip
+            && detector.Detect(location) == RepositoryOperation.None)
+        {
+            return await AmendTipAsync(location, directory, tip, originalHead, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         var keepsMerges = range.Any(commit => commit.Action != RebaseTodoAction.Pick);
         var todoPath = await WriteFilesAsync(directory, entries, cancellationToken).ConfigureAwait(false);
         try
         {
-            var arguments = BuildArguments(rebaseBase, todoPath, keepsMerges);
+            var arguments = BuildArguments(rebaseBase, todoPath, keepsMerges, rewordsOnly);
             var result = await operations.RunAsync(location, arguments, cancellationToken).ConfigureAwait(false);
             return new InteractiveRebaseResult(result.Outcome, result.Head, originalHead);
         }
@@ -163,6 +175,58 @@ public sealed class InteractiveRebaseWriter(
                 DeleteQuietly(directory);
             }
         }
+    }
+
+    private static bool RewordsOnly(IReadOnlyList<RebaseTodoCommit> range, IReadOnlyList<RebaseTodoEntry> entries) =>
+        entries.Any(entry => entry.Action == RebaseTodoAction.Reword)
+        && entries.Select(entry => entry.Commit).SequenceEqual(range.Select(commit => commit.Hash))
+        && entries.All(entry => entry.Action.IsStructure()
+            || entry.Action is RebaseTodoAction.Pick or RebaseTodoAction.Reword);
+
+    // The reword of HEAD when it is the only one: nothing needs to be replayed for it.
+    private static RebaseTodoEntry? TipReword(IReadOnlyList<RebaseTodoEntry> entries, string head)
+    {
+        var rewords = entries.Where(entry => entry.Action == RebaseTodoAction.Reword).ToList();
+
+        return rewords is [var only] && only.Commit == head ? only : null;
+    }
+
+    // --only without a path commits none of the index, so staged and unstaged changes stay exactly as they are.
+    private async Task<InteractiveRebaseResult> AmendTipAsync(
+        RepositoryLocation location,
+        string directory,
+        RebaseTodoEntry tip,
+        string originalHead,
+        CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, TipMessageFileName);
+            await File.WriteAllTextAsync(path, tip.Message, Utf8, cancellationToken).ConfigureAwait(false);
+            await git.RunAsync(
+                    location.CommandPath,
+                    ["commit", "--amend", "--only", "--allow-empty", "-F", path],
+                    GitRunOptions.Default,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            DeleteQuietly(directory);
+        }
+
+        // A rebase leaves the old tip in ORIG_HEAD, and the undo note names it.
+        await git.RunAsync(
+                location.CommandPath,
+                ["update-ref", "ORIG_HEAD", originalHead],
+                GitRunOptions.Default,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        var head = await ReadHeadAsync(location, cancellationToken).ConfigureAwait(false);
+
+        return new InteractiveRebaseResult(OperationOutcome.Completed, head, originalHead);
     }
 
     private void RejectSequenceEditor()
@@ -312,7 +376,11 @@ public sealed class InteractiveRebaseWriter(
         return todoPath;
     }
 
-    private List<string> BuildArguments(RebaseBase rebaseBase, string todoPath, bool keepsMerges)
+    private List<string> BuildArguments(
+        RebaseBase rebaseBase,
+        string todoPath,
+        bool keepsMerges,
+        bool autoStash)
     {
         var arguments = new List<string>
         {
@@ -325,6 +393,11 @@ public sealed class InteractiveRebaseWriter(
             "--no-update-refs",
             "--empty=drop",
         };
+        if (autoStash)
+        {
+            arguments.Add("--autostash");
+        }
+
         if (keepsMerges)
         {
             arguments.Add("--rebase-merges");

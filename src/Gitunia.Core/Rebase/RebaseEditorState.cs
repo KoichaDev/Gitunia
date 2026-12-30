@@ -92,6 +92,13 @@ public sealed record RebaseEditorState(
     /// <summary>The rows that are commits (label and reset lines are not).</summary>
     public int CommitCount => Rows.Count(row => !row.IsStructure);
 
+    /// <summary>True when the todo only rewords: every commit stays, in its order.</summary>
+    public bool ChangesOnlyMessages =>
+        Rows.Select(row => row.Hash).SequenceEqual(Original.Select(row => row.Hash))
+        && Rows.Zip(Original).All(pair => pair.First.Action == pair.Second.Action
+            || pair.First.Action == RebaseTodoAction.Reword)
+        && Rows.Any(row => row.Action == RebaseTodoAction.Reword);
+
     /// <summary>Why the todo cannot be started, null when it can.</summary>
     public string? Problem
     {
