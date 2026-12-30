@@ -300,7 +300,7 @@ public sealed class TerminalHost : ITerminalSuspender, IUiDeferral, IUiDelay, IT
 
         if (_caretSource?.CaretOnScreen() is { } point)
         {
-            var caret = new Cursor { Position = point, Style = CursorStyle.BlinkingBar };
+            var caret = new Cursor { Position = point, Style = CursorStyle.BlinkingBlock };
             if (driver.GetCursor() != caret)
             {
                 driver.SetCursor(caret);
