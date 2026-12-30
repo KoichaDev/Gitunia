@@ -233,28 +233,41 @@ public class RebaseAppReducerTests
 
         var editor = update.State.Shell.RebaseEditor.Editor!;
         Assert.True(editor.IsDirectReword);
-        Assert.Equal("Add feature\n\nBody", editor.Edit!.Editor.Text);
+        Assert.Equal("Add feature", editor.Edit!.Editor.Text);
+        Assert.Equal("Body", editor.Edit.Other!.Text);
         Assert.Equal(Target, editor.Selected!.Hash);
         Assert.Contains(new SetKeyModeEffect(KeyMode.Insert), update.Effects);
         Assert.False(update.State.Workspace.FindTab(tabId)!.Running.IsBusy);
     }
 
     [Fact]
-    public void GivenAChangedMessage_WhenSaving_ThenTheConfirmCarriesTheRewordAndYRunsIt()
+    public void GivenAChangedSummary_WhenPressingEnter_ThenTheRebaseRunsAtOnce()
     {
         var (state, tabId) = Opened("alpha");
-        state = Press(Type(Planned(state, tabId).State, tabId, "!"), tabId, ActionIds.RebaseEditorMessageSave, out var saved);
+        var typed = Type(Planned(state, tabId).State, tabId, "!");
 
-        var confirm = Assert.Single(saved.Effects.OfType<ShowConfirmEffect>());
-        var accepted = Assert.IsType<RebaseEditorStartConfirmed>(confirm.OnAccepted);
-        var row = accepted.State.Rows.Single(candidate => candidate.Hash == Target);
-        Assert.Equal(RebaseTodoAction.Reword, row.Action);
-        Assert.Contains("!", row.Message, StringComparison.Ordinal);
-        Assert.False(accepted.State.IsDirectReword);
+        var after = Press(typed, tabId, ActionIds.RebaseEditorMessageNewLine, out var saved);
+
+        var run = Assert.Single(saved.Effects.OfType<RunInteractiveRebaseEffect>());
+        Assert.Equal("Add feature!\n\nBody", run.State.Rows.Single(row => row.Hash == Target).Message);
+        Assert.DoesNotContain(saved.Effects, effect => effect is ShowConfirmEffect);
         Assert.Contains(new SetKeyModeEffect(KeyMode.Normal), saved.Effects);
-        var asked = AppReducer.Reduce(state, ShowConfirm(confirm)).State;
-        var run = AppReducer.Reduce(asked, new ConfirmAnsweredCommand(ConfirmAnswer.Yes));
-        Assert.Single(run.Effects.OfType<RunInteractiveRebaseEffect>());
+        Assert.False(after.Shell.RebaseEditor.IsOpen);
+    }
+
+    [Fact]
+    public void GivenTheDescription_WhenPressingEnterAndTab_ThenItGetsANewLineAndTheFocusReturns()
+    {
+        var (state, tabId) = Opened("alpha");
+        var description = Press(Planned(state, tabId).State, tabId, ActionIds.RebaseEditorMessageSwitch, out _);
+
+        var lined = Press(description, tabId, ActionIds.RebaseEditorMessageNewLine, out var pressed);
+        var back = Press(lined, tabId, ActionIds.RebaseEditorMessageSwitch, out _);
+
+        Assert.DoesNotContain(pressed.Effects, effect => effect is RunInteractiveRebaseEffect);
+        Assert.False(lined.Shell.RebaseEditor.Editor!.Edit!.IsSummary);
+        Assert.Equal("Add feature\n\nBody", back.Shell.RebaseEditor.Editor!.Edit!.Message);
+        Assert.True(back.Shell.RebaseEditor.Editor.Edit.IsSummary);
     }
 
     [Fact]
@@ -309,9 +322,6 @@ public class RebaseAppReducerTests
 
         return update.State;
     }
-
-    private static ConfirmRequestedCommand ShowConfirm(ShowConfirmEffect confirm) =>
-        new(confirm.Prompt, confirm.OnAccepted, null);
 
     private static RebaseOntoRequested OntoRequest(TabId tabId) =>
         new(tabId, new RebaseSelection(null, null, Target));

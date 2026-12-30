@@ -170,6 +170,7 @@ internal static class ActionLevels
             ["rebase-editor.fixup"] = CommandLevel.Advanced,
             ["rebase-editor.message-newline"] = CommandLevel.Advanced,
             ["rebase-editor.message-save"] = CommandLevel.Advanced,
+            ["rebase-editor.message-switch"] = CommandLevel.Advanced,
             ["rebase-editor.move-down"] = CommandLevel.Advanced,
             ["rebase-editor.move-up"] = CommandLevel.Advanced,
             ["rebase-editor.pick"] = CommandLevel.Advanced,

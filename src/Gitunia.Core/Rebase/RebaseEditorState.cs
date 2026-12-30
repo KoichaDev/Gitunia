@@ -248,6 +248,12 @@ public sealed record RebaseEditorState(
         return this with { Edit = new RebaseMessageEdit(row.Hash, editor, message), IsDiscardPending = false };
     }
 
+    /// <summary>Opens the summary and description boxes on the highlighted commit.</summary>
+    public RebaseEditorState BeginSplitEdit(string message) =>
+        Selected is { IsEditable: true } row
+            ? this with { Edit = RebaseMessageEdit.Split(row.Hash, message), IsDiscardPending = false }
+            : this;
+
     /// <summary>
     /// Closes the message editor and keeps the previous action and message. What was typed is kept as a draft
     /// (<see cref="EditorHosts.Reword"/>: Esc keeps the text) and comes back when the commit is edited again.
@@ -278,7 +284,7 @@ public sealed record RebaseEditorState(
     /// </summary>
     public RebaseEditorState SaveEdit()
     {
-        if (Edit is not { } edit || edit.Editor.IsBlank)
+        if (Edit is not { } edit || edit.IsBlank)
         {
             return this;
         }
@@ -290,7 +296,7 @@ public sealed record RebaseEditorState(
         }
 
         var rows = Rows.ToList();
-        rows[index] = rows[index] with { Action = RebaseTodoAction.Reword, Message = edit.Editor.Text.TrimEnd() };
+        rows[index] = rows[index] with { Action = RebaseTodoAction.Reword, Message = edit.Message.TrimEnd() };
         var drafts = Drafts?.Where(draft => draft.Key != edit.Hash).ToDictionary() ?? [];
         return this with { Rows = rows, Edit = null, Drafts = drafts, Marked = Marked.Remove(edit.Hash) };
     }

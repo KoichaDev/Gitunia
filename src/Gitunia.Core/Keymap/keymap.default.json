@@ -191,6 +191,7 @@
   { "action": "navigate.back", "view": "RebaseEditor", "modes": ["Normal"], "keys": ["Esc", "h", "Left"] },
   { "action": "rebase-editor.message-newline", "view": "RebaseEditor", "modes": ["Insert"], "keys": ["Enter"] },
   { "action": "rebase-editor.message-save", "view": "RebaseEditor", "modes": ["Insert"], "keys": ["Ctrl-g"] },
+  { "action": "rebase-editor.message-switch", "view": "RebaseEditor", "modes": ["Insert"], "keys": ["Tab", "Shift-Tab"] },
   { "action": "editor.copy", "view": "RebaseEditor", "modes": ["Insert"], "keys": ["Ctrl-c", "Alt-w"] },
   { "action": "editor.cut", "view": "RebaseEditor", "modes": ["Insert"], "keys": ["Ctrl-x"] },
   { "action": "editor.paste", "view": "RebaseEditor", "modes": ["Insert"], "keys": ["Ctrl-v"] },

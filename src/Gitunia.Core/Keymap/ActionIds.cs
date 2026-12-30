@@ -300,6 +300,9 @@ public static class ActionIds
 
     public static ActionId RebaseEditorMessageNewLine { get; } = new("rebase-editor.message-newline");
 
+    /// <summary>Move between the summary and the description of a reword.</summary>
+    public static ActionId RebaseEditorMessageSwitch { get; } = new("rebase-editor.message-switch");
+
     public static ActionId ConflictOpen { get; } = new("conflict.open");
 
     public static ActionId ConflictEditorNext { get; } = new("conflict-editor.next");

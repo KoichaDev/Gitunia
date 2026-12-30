@@ -161,7 +161,9 @@ public static class RebaseEditorReducer
         var index = plan.Range.ToList().FindIndex(item => item.Hash == plan.Commit && !item.Action.IsStructure());
         var state = todo.MoveTo(index) with { IsDirectReword = true };
 
-        return OpenMessage(session, state, plan.Message);
+        var split = state.BeginSplitEdit(plan.Message);
+
+        return Done(session with { Editor = split }, new SetKeyModeEffect(KeyMode.Insert));
     }
 
     // The range was read for the state of a moment ago.
@@ -290,7 +292,7 @@ public static class RebaseEditorReducer
     {
         if (action == ActionIds.RebaseEditorMessageSave)
         {
-            if (state.Edit!.Editor.IsBlank)
+            if (state.Edit!.IsBlank)
             {
                 return Done(session, Post(BlankMessageNotice));
             }
@@ -303,8 +305,26 @@ public static class RebaseEditorReducer
             return Saved(session, state.SaveEdit(), context);
         }
 
+        if (action == ActionIds.RebaseEditorMessageSwitch)
+        {
+            if (!state.IsDirectReword)
+            {
+                return Edit(session, state, new TextKeyTyped(new KeyEvent(KeyNames.Tab)));
+            }
+
+            var switched = state with { Edit = state.Edit!.Switch(), IsDiscardPending = false };
+
+            return Done(session with { Editor = switched });
+        }
+
         if (action == ActionIds.RebaseEditorMessageNewLine)
         {
+            // Enter on the summary saves, as in a commit panel with a title and a description.
+            if (state.Edit is { IsSummary: true })
+            {
+                return InMessage(session, state, ActionIds.RebaseEditorMessageSave, context);
+            }
+
             return Edit(session, state, new TextKeyTyped(new KeyEvent(KeyNames.Enter)));
         }
 
@@ -326,7 +346,7 @@ public static class RebaseEditorReducer
         return Done(session);
     }
 
-    // A declined confirm leaves the todo with the reword in it, so the typed message is not lost.
+    // No Confirm: a reword changes no file and the report names the undo.
     private static RebaseEditorUpdate SaveDirectReword(
         RebaseEditorSession session,
         RebaseEditorState state,
@@ -340,9 +360,9 @@ public static class RebaseEditorReducer
         }
 
         var saved = state.SaveEdit() with { IsDirectReword = false };
-        var asked = Ask(session with { Editor = saved }, saved, context);
+        var started = Start(session with { Editor = saved }, saved, context);
 
-        return asked with { Effects = [new SetKeyModeEffect(KeyMode.Normal), .. asked.Effects] };
+        return started with { Effects = [new SetKeyModeEffect(KeyMode.Normal), .. started.Effects] };
     }
 
     // There is no todo to go back to, so Esc closes everything; a changed message takes a second press.

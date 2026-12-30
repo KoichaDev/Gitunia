@@ -52,7 +52,9 @@ public sealed class StatusHints(
         {
             if (editors.Rebase.IsEditingMessage)
             {
-                return HintSet.ForRebaseMessage(editors.Rebase.State is { IsDirectReword: true });
+                return editors.Rebase.State is { Edit: { IsSplit: true } edit }
+                    ? HintSet.ForReword(edit.IsSummary)
+                    : HintSet.ForRebaseMessage();
             }
 
             return HintSet.ForRebaseEditor(editors.Rebase.State is { Marked.Count: > 0 });

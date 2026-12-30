@@ -501,6 +501,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `Esc` `h` `Left` | Normal | `navigate.back` | Go back |
 | `Enter` | Insert | `rebase-editor.message-newline` | Rebase todo: new line in the message |
 | `Ctrl-g` | Insert | `rebase-editor.message-save` | Rebase todo: keep the edited message |
+| `Tab` `Shift-Tab` | Insert | `rebase-editor.message-switch` | Reword: switch between summary and description |
 | `Ctrl-c` `Alt-w` | Insert | `editor.copy` | Text editor: copy the selection |
 | `Ctrl-x` | Insert | `editor.cut` | Text editor: cut the selection |
 | `Ctrl-v` | Insert | `editor.paste` | Text editor: paste the clipboard |

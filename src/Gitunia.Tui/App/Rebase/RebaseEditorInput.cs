@@ -76,6 +76,7 @@ public sealed class RebaseEditorInput(
     /// <summary>A click on the reword box: the cursor goes there, or with a second click its word is selected.</summary>
     public void OnMessageClicked(int frameLine, int frameColumn, bool isWord = false)
     {
+        FocusBoxAt(frameLine);
         if (MessageAt(frameLine, frameColumn) is { } at && IsOnMessage(frameLine))
         {
             Send(isWord ? new TextWordSelected(at.Line, at.Column) : new TextClicked(at.Line, at.Column));
@@ -105,6 +106,7 @@ public sealed class RebaseEditorInput(
     public void OnMessageDragStarted(int frameLine, int frameColumn)
     {
         _drag = null;
+        FocusBoxAt(frameLine);
         if (MessageAt(frameLine, frameColumn) is { } at && IsOnMessage(frameLine))
         {
             _drag = new RebasePointer(frameLine, frameColumn);
@@ -233,7 +235,23 @@ public sealed class RebaseEditorInput(
         return true;
     }
 
-    private bool IsOnMessage(int frameLine) => RebaseEditorFrameBuilder.IsMessageLine(frameLine, Screen.Height);
+    private bool IsOnMessage(int frameLine) =>
+        State?.Edit is { } edit && RebaseEditorFrameBuilder.IsMessageLine(edit, frameLine, Screen.Height);
+
+    // A click on the summary or the description that has no focus gives it the focus first.
+    private void FocusBoxAt(int frameLine)
+    {
+        if (State is { Edit: { } edit } state
+            && !cover.IsOtherOverlayOpen()
+            && RebaseEditorFrameBuilder.IsOtherMessageLine(edit, frameLine, Screen.Height))
+        {
+            host.Dispatch(new RebaseEditorActionPressed(
+                state.TabId,
+                ActionIds.RebaseEditorMessageSwitch,
+                null,
+                0));
+        }
+    }
 
     private RebaseTextPlace? MessageAt(int frameLine, int frameColumn)
     {

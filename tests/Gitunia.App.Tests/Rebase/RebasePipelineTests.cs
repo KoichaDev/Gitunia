@@ -89,17 +89,23 @@ public class RebasePipelineTests
             repository.Git("rev-parse", "HEAD~1").Trim()));
         await pipeline.UntilAsync(() => pipeline.Host.State.Shell.RebaseEditor.IsEditingMessage);
 
-        foreach (var key in new[] { "d", KeyNames.Enter, KeyNames.Enter, "B" })
+        foreach (var key in new[] { "d" })
         {
             pipeline.Dispatch(new RebaseEditorKeyTyped(pipeline.TabId, new KeyEvent(key)));
         }
 
         pipeline.Dispatch(new RebaseEditorActionPressed(
             pipeline.TabId,
+            ActionIds.RebaseEditorMessageSwitch,
+            null,
+            10));
+        pipeline.Dispatch(new RebaseEditorKeyTyped(pipeline.TabId, new KeyEvent("B")));
+
+        pipeline.Dispatch(new RebaseEditorActionPressed(
+            pipeline.TabId,
             ActionIds.RebaseEditorMessageSave,
             null,
             10));
-        pipeline.Answer(ConfirmAnswer.Yes);
         await pipeline.UntilAsync(() => !pipeline.IsBusy && pipeline.Statuses.Log.Latest is not null);
 
         Assert.Equal(["One", "Two", "Threed", "Four"], Subjects(repository));
@@ -130,7 +136,6 @@ public class RebasePipelineTests
             ActionIds.RebaseEditorMessageSave,
             null,
             10));
-        pipeline.Answer(ConfirmAnswer.Yes);
         await pipeline.UntilAsync(() => !pipeline.IsBusy && pipeline.Statuses.Log.Latest is not null);
 
         Assert.Contains($"{subject}!", Subjects(repository));
@@ -156,7 +161,6 @@ public class RebasePipelineTests
             ActionIds.RebaseEditorMessageSave,
             null,
             10));
-        pipeline.Answer(ConfirmAnswer.Yes);
         await pipeline.UntilAsync(() => !pipeline.IsBusy && pipeline.Statuses.Log.Latest is not null);
 
         Assert.Equal("Four!", Subjects(repository)[^1]);

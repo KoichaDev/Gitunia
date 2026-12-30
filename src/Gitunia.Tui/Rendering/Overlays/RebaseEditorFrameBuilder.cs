@@ -1,3 +1,4 @@
+using Gitunia.Core.Editing;
 using System.Globalization;
 using Gitunia.Core.Keymap;
 using Gitunia.Core.Lists;
@@ -30,6 +31,7 @@ public static partial class RebaseEditorFrameBuilder
     private const int ActionColumnWidth = 6;
     private const int ListStartLine = 2;
     private const string Note = "oldest first: the top commit is replayed first; squash and fixup meld upwards";
+    private const string DescriptionHeading = "Description";
     private const string DiscardHint = "Esc again discards the changes to the todo";
     private const string BlankMessageHint = "A reword needs a message";
 
@@ -165,33 +167,58 @@ public static partial class RebaseEditorFrameBuilder
         GraphGlyphSet glyphs)
     {
         var rows = MessageRows(screenHeight);
-        if (rows < 1 || state.Edit is not { } edit)
+        if (state.Edit is not { } edit || FocusedRows(edit, screenHeight) < 1)
         {
             return null;
         }
 
         var hash = ShortHash.Of(edit.Hash);
         var lines = new List<StyledLine> { OverlayBox.Title($"Reword {hash}", width, glyphs) };
-        var rendered = MessageEditorRenderer.Render(
-            edit.Editor,
-            MessageTextWidth(width),
-            rows,
-            showCursor: true,
-            scrollTop: ShownTop(edit, rows),
-            isBarCaret: true);
-        foreach (var line in rendered)
+        if (edit.Other is not { } other)
         {
-            var padded = new StyledLine([new StyledSegment(" ", SegmentRole.Plain), .. line.Segments]);
-            lines.Add(OverlayBox.Wrap(padded, glyphs));
+            AddBox(lines, edit.Editor, rows, ShownTop(edit, rows), true, width, glyphs);
+        }
+        else
+        {
+            var summary = edit.IsSummary ? edit.Editor : other;
+            var description = edit.IsSummary ? other : edit.Editor;
+            var descriptionRows = DescriptionRows(screenHeight);
+            var top = edit.IsSummary ? 0 : ShownTop(edit, descriptionRows);
+            AddBox(lines, summary, 1, 0, edit.IsSummary, width, glyphs);
+            lines.Add(OverlayBox.Text(DescriptionHeading, width, glyphs, SegmentRole.Heading));
+            AddBox(lines, description, descriptionRows, top, !edit.IsSummary, width, glyphs);
         }
 
-        if (edit.Editor.IsBlank)
+        if (edit.IsBlank)
         {
             lines.Add(OverlayBox.Text(BlankMessageHint, width, glyphs, SegmentRole.Error));
         }
 
         lines.Add(OverlayBox.Bottom(width, glyphs));
         return new OverlayFrame((screenWidth - width) / 2, 1, lines);
+    }
+
+    private static void AddBox(
+        List<StyledLine> lines,
+        MessageEditor editor,
+        int rows,
+        int top,
+        bool isFocused,
+        int width,
+        GraphGlyphSet glyphs)
+    {
+        var rendered = MessageEditorRenderer.Render(
+            editor,
+            MessageTextWidth(width),
+            rows,
+            showCursor: isFocused,
+            scrollTop: top,
+            isBarCaret: true);
+        foreach (var line in rendered)
+        {
+            var padded = new StyledLine([new StyledSegment(" ", SegmentRole.Plain), .. line.Segments]);
+            lines.Add(OverlayBox.Wrap(padded, glyphs));
+        }
     }
 
     // The mark has its own two columns at the left of every row, so the text does not jump when a row is marked.

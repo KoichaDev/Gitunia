@@ -485,9 +485,20 @@ public static partial class HintSet
         new("Esc", HintVerb.Keep, [ActionIds.Cancel]),
     ];
 
-    private static readonly ImmutableArray<KeyHint> DirectReword =
+    private static readonly KeyHint RewordSwitch = new("Tab", "switch", [ActionIds.RebaseEditorMessageSwitch]);
+
+    private static readonly ImmutableArray<KeyHint> RewordSummary =
     [
-        .. RebaseMessage.Where(hint => hint.Description != HintVerb.Keep),
+        new("Enter", HintVerb.Save, [ActionIds.RebaseEditorMessageNewLine]),
+        RewordSwitch,
+        new("Esc", HintVerb.Cancel, [ActionIds.Cancel]),
+    ];
+
+    private static readonly ImmutableArray<KeyHint> RewordDescription =
+    [
+        new("Enter", HintVerb.NewLine, [ActionIds.RebaseEditorMessageNewLine]),
+        RewordSwitch,
+        new("Ctrl-g", HintVerb.Save, [ActionIds.RebaseEditorMessageSave]),
         new("Esc", HintVerb.Cancel, [ActionIds.Cancel]),
     ];
 
