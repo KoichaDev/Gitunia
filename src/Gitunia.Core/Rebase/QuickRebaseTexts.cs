@@ -92,10 +92,6 @@ public static class QuickRebaseTexts
     public static string PlanFailure(QuickRebaseKind kind, string hash, string reason) =>
         $"Could not {Verb(kind)} {ShortHash.Of(hash)}: {reason}";
 
-    /// <summary>The prompt context of the reword subject.</summary>
-    public static string SubjectContext(QuickRebasePlan plan) =>
-        $"New subject for {ShortHash.Of(plan.Commit)}; the rest of the message is kept";
-
     private static string ReplayNote(QuickRebasePlan plan, string branch)
     {
         if (plan.LaterCommits == 0)

@@ -485,6 +485,12 @@ public static partial class HintSet
         new("Esc", HintVerb.Keep, [ActionIds.Cancel]),
     ];
 
+    private static readonly ImmutableArray<KeyHint> DirectReword =
+    [
+        .. RebaseMessage.Where(hint => hint.Description != HintVerb.Keep),
+        new("Esc", HintVerb.Cancel, [ActionIds.Cancel]),
+    ];
+
     private static readonly ImmutableArray<KeyHint> RepeatContext =
     [
         new("+/-", "more/fewer context", [ActionIds.DiffMoreContext, ActionIds.DiffLessContext]),

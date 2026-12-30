@@ -31,7 +31,6 @@ public static class WhichKeyBuilder
     [
         ActionIds.MergeBranchSquash,
         ActionIds.RebaseFixup,
-        ActionIds.RebaseReword,
         ActionIds.RebaseDrop,
         ActionIds.RebaseInteractiveRoot,
     ];

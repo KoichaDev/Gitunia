@@ -11,7 +11,7 @@ public class HelpBuilderTests
 {
     private static readonly KeyBindingTable Table = DefaultKeymap.Create();
 
-    private static readonly string[] HiddenVariantKeys = ["d", "f", "I", "w"];
+    private static readonly string[] HiddenVariantKeys = ["d", "f", "I"];
 
     private static readonly ActionGroup[] Groups =
     [

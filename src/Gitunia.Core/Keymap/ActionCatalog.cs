@@ -287,7 +287,7 @@ public static class ActionCatalog
         ["editor.copy-line"] = "Text editor: copy the line",
         ["rebase.onto"] = "Rebase the current branch onto the selection",
         ["rebase.fixup"] = "Fix up the commit into the one before it (asks first)",
-        ["rebase.reword"] = "Reword the commit subject (asks first)",
+        ["rebase.reword"] = "Reword the commit message (asks first)",
         ["rebase.drop"] = "Drop the commit from the branch (asks first)",
         ["reset.branch"] = "Reset the current branch to the selection",
         ["confirm.no"] = "Answer no",

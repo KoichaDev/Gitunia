@@ -181,7 +181,7 @@ internal static class ActionLevels
             ["rebase.interactive"] = CommandLevel.Advanced,
             ["rebase.interactive-root"] = CommandLevel.AdvancedPlus,
             ["rebase.onto"] = CommandLevel.Everyday,
-            ["rebase.reword"] = CommandLevel.Advanced,
+            ["rebase.reword"] = CommandLevel.Everyday,
             ["file-history.open"] = CommandLevel.Everyday,
             ["file-history.select-commit"] = CommandLevel.Advanced,
             ["line-history.open"] = CommandLevel.Everyday,

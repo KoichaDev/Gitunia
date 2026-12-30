@@ -1,3 +1,4 @@
+using Gitunia.Git.Rebase;
 using Gitunia.Core.Branches;
 using Gitunia.Core.Commits;
 using Gitunia.Core.Compare;
@@ -84,6 +85,8 @@ public static partial class AppReducer
         IssueLinkCommand link => new AppUpdate(state, IssueLinkReducer.Reduce(link)),
         PaneSizeCommand paneSize => PaneSizeReducer.Reduce(state, paneSize),
         PickCommand pick => InTab(state, pick.TabId, pick, ReducePick),
+        QuickRebasePlanned { Plan.Kind: QuickRebaseKind.Reword } planned =>
+            ReduceRebaseEditor(state, new RebaseEditorRewordPlanned(planned.TabId, planned.Plan)),
         RebaseCommand rebase => ReduceRebase(state, rebase),
         RebaseEditorCommand editor => ReduceRebaseEditor(state, editor),
         IntegrationCommand integration => ReduceIntegration(state, integration),

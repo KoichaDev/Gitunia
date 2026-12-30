@@ -34,6 +34,15 @@ public abstract record RebaseEditorReadResult : RebaseEditorCommand, IOperationR
 public sealed record RebaseEditorOpenRequested(TabId TabId, RebaseSelection Selection, bool IsRoot)
     : RebaseEditorCommand(TabId);
 
+/// <summary>Result: the quick reword was planned; the message editor opens on its commit.</summary>
+/// <param name="TabId">The tab.</param>
+/// <param name="Plan">The commit, its full message, its range and the HEAD it was read at.</param>
+public sealed record RebaseEditorRewordPlanned(TabId TabId, QuickRebasePlan Plan)
+    : RebaseEditorCommand(TabId), IOperationResult
+{
+    RunningOperationKind IOperationResult.Kind => RunningOperationKind.Rebase;
+}
+
 /// <summary>A bound action while the editor is open (it consumes every action).</summary>
 /// <param name="TabId">The tab of the editor.</param>
 /// <param name="Action">The action.</param>

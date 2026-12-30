@@ -38,7 +38,6 @@ public static class RebaseReducer
         QuickRebasePlanFailed failed => [Post(failed.Text, StatusSeverity.Error)],
         QuickRebasePlanned planned => QuickRebases.Planned(planned.Plan, context),
         QuickRebaseRequested request => QuickRebases.Request(request, context),
-        QuickRebaseSubjectAccepted accepted => QuickRebases.SubjectAccepted(accepted, context),
         RebaseCancelled => [],
         RebaseFailed failed => Failed(failed.Text, context),
         RebaseFinished finished => Finished(RebaseTexts.Report(finished.Target, finished.Result), context),

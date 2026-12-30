@@ -1,6 +1,7 @@
+using Gitunia.Core.Keymap.Models;
+using Gitunia.Core.Keymap;
 using Gitunia.App.Tests.Fakes;
 using Gitunia.Core.Overlays;
-using Gitunia.Core.Prompts;
 using Gitunia.Core.Rebase;
 using Gitunia.Core.Status;
 using Gitunia.Git.Operations;
@@ -77,7 +78,7 @@ public class RebasePipelineTests
     }
 
     [Fact]
-    public async Task GivenACommit_WhenRewordedWithANewSubject_ThenThePromptThenTheConfirmThenTheMessageChanges()
+    public async Task GivenACommit_WhenItsMessageIsRewrittenFromTheGraph_ThenSubjectAndBodyChange()
     {
         using var repository = Linear();
         using var pipeline = await FeaturePipeline.OpenAsync(QuickServices(), repository);
@@ -86,20 +87,23 @@ public class RebasePipelineTests
             pipeline.TabId,
             QuickRebaseKind.Reword,
             repository.Git("rev-parse", "HEAD~1").Trim()));
-        await pipeline.UntilAsync(() => pipeline.Prompt is not null);
+        await pipeline.UntilAsync(() => pipeline.Host.State.Shell.RebaseEditor.IsEditingMessage);
 
-        Assert.Equal("Reword commit", pipeline.Prompt!.Title);
-        Assert.Equal("Three", pipeline.Prompt.Text);
-        Assert.Null(pipeline.Confirm);
-        Assert.False(pipeline.IsBusy);
-        pipeline.Type("d");
-        pipeline.Dispatch(new PromptAcceptedCommand());
-        Assert.Equal("Reword commit", pipeline.Confirm!.Prompt.Title);
-        Assert.Contains("to \"Threed\"", pipeline.Confirm.Prompt.Lines[0], StringComparison.Ordinal);
+        foreach (var key in new[] { "d", KeyNames.Enter, KeyNames.Enter, "B" })
+        {
+            pipeline.Dispatch(new RebaseEditorKeyTyped(pipeline.TabId, new KeyEvent(key)));
+        }
+
+        pipeline.Dispatch(new RebaseEditorActionPressed(
+            pipeline.TabId,
+            ActionIds.RebaseEditorMessageSave,
+            null,
+            10));
         pipeline.Answer(ConfirmAnswer.Yes);
         await pipeline.UntilAsync(() => !pipeline.IsBusy && pipeline.Statuses.Log.Latest is not null);
 
         Assert.Equal(["One", "Two", "Threed", "Four"], Subjects(repository));
+        Assert.Equal("Threed\n\nB", repository.Git("log", "-1", "--format=%B", "HEAD~1").Trim());
     }
 
     [Fact]
@@ -149,7 +153,11 @@ public class RebasePipelineTests
             new SequenceEditorCommand(["cp"]),
             _ => null);
 
-        return TestGit.Services with { QuickRebase = new QuickRebaseWriter(runner, interactive) };
+        return TestGit.Services with
+        {
+            InteractiveRebase = interactive,
+            QuickRebase = new QuickRebaseWriter(runner, interactive),
+        };
     }
 
     private static string[] Subjects(TestRepository repository) =>

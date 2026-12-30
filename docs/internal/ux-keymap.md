@@ -211,7 +211,7 @@ Grouped as the palette groups them (`ActionCatalog.GroupOf`). "Old" lists every 
 | `rebase.interactive` | Interactive rebase onto the selection (edit the todo) | `<space>gi` | `<space>bri` | Advanced |  |
 | `rebase.interactive-root` | Interactive rebase from the root commit (selection ignored) | `<space>gI` | `<space>brI` | Advanced+ |  |
 | `rebase.onto` | Rebase the current branch onto the selection | `<space>gr` | `<space>brr` | Everyday | plain rebase is common; the issue list names only interactive and quick rebase as advanced |
-| `rebase.reword` | Reword the commit subject (asks first) | `<space>gw` | `<space>brw` | Advanced |  |
+| `rebase.reword` | Reword the commit message (asks first) | `<space>gw` | `<space>brw` | Everyday |  |
 | `reset.branch` | Reset the current branch to the selection | `<space>gx` | `<space>bx` | Everyday |  |
 
 **Tag**

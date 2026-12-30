@@ -126,8 +126,8 @@ public class RebaseAppReducerTests
     public void GivenAPromptOpenInTheShell_WhenTheCountArrives_ThenNoConfirmIsRequested()
     {
         var (state, tabId) = Opened("alpha");
-        var answer = new QuickRebaseSubjectAnswer(tabId, Plan(QuickRebaseKind.Reword));
-        var request = new PromptRequest("Rename", "x", "save", answer);
+        var answer = new RebaseCancelled(tabId);
+        var request = new PromptRequest("Rename", "x", "save", new TabRenameAnswer(tabId));
         state = AppReducer.Reduce(state, new PromptRequestedCommand(request)).State;
 
         var update = AppReducer.Reduce(state, new RebaseMergesCounted(tabId, OntoTarget(), 0));
@@ -225,72 +225,93 @@ public class RebaseAppReducerTests
     }
 
     [Fact]
-    public void GivenARewordPlan_WhenThePromptIsTypedAndAccepted_ThenTheConfirmCarriesTheTypedSubject()
+    public void GivenARewordPlan_WhenItArrives_ThenTheEditorOpensWithTheWholeMessage()
     {
         var (state, tabId) = Opened("alpha");
-        var planned = AppReducer.Reduce(state, new QuickRebasePlanned(tabId, Plan(QuickRebaseKind.Reword)));
-        var shown = Assert.IsType<ShowPromptEffect>(Assert.Single(planned.Effects));
-        state = AppReducer.Reduce(planned.State, new PromptRequestedCommand(shown.Request)).State;
-        Assert.Equal(KeyMode.Insert, state.Shell.Mode);
-        foreach (var character in "!")
-        {
-            state = AppReducer.Reduce(state, new PromptKeyPressedCommand(new KeyEvent(character.ToString()))).State;
-        }
 
-        var update = AppReducer.Reduce(state, new PromptAcceptedCommand());
+        var update = Planned(state, tabId);
 
-        var confirm = Assert.IsType<ShowConfirmEffect>(Assert.Single(update.Effects));
-        Assert.Equal("Add feature!", Assert.IsType<QuickRebaseConfirmed>(confirm.OnAccepted).Target.NewSubject);
-        Assert.Null(update.State.Shell.Prompt);
+        var editor = update.State.Shell.RebaseEditor.Editor!;
+        Assert.True(editor.IsDirectReword);
+        Assert.Equal("Add feature\n\nBody", editor.Edit!.Editor.Text);
+        Assert.Equal(Target, editor.Selected!.Hash);
+        Assert.Contains(new SetKeyModeEffect(KeyMode.Insert), update.Effects);
+        Assert.False(update.State.Workspace.FindTab(tabId)!.Running.IsBusy);
     }
 
     [Fact]
-    public void GivenTheRewordPrompt_WhenAnotherTabBecomesActive_ThenThePromptIsCancelled()
+    public void GivenAChangedMessage_WhenSaving_ThenTheConfirmCarriesTheRewordAndYRunsIt()
     {
         var (state, tabId) = Opened("alpha");
-        var planned = AppReducer.Reduce(state, new QuickRebasePlanned(tabId, Plan(QuickRebaseKind.Reword)));
-        var shown = Assert.IsType<ShowPromptEffect>(Assert.Single(planned.Effects));
-        state = AppReducer.Reduce(planned.State, new PromptRequestedCommand(shown.Request)).State;
+        state = Press(Type(Planned(state, tabId).State, tabId, "!"), tabId, ActionIds.RebaseEditorMessageSave, out var saved);
 
-        var update = AppReducer.Reduce(state, new OpenRepositoryCommand(Located("beta")));
-
-        Assert.Null(update.State.Shell.Prompt);
-        Assert.Equal(KeyMode.Normal, update.State.Shell.Mode);
+        var confirm = Assert.Single(saved.Effects.OfType<ShowConfirmEffect>());
+        var accepted = Assert.IsType<RebaseEditorStartConfirmed>(confirm.OnAccepted);
+        var row = accepted.State.Rows.Single(candidate => candidate.Hash == Target);
+        Assert.Equal(RebaseTodoAction.Reword, row.Action);
+        Assert.Contains("!", row.Message, StringComparison.Ordinal);
+        Assert.False(accepted.State.IsDirectReword);
+        Assert.Contains(new SetKeyModeEffect(KeyMode.Normal), saved.Effects);
+        var asked = AppReducer.Reduce(state, ShowConfirm(confirm)).State;
+        var run = AppReducer.Reduce(asked, new ConfirmAnsweredCommand(ConfirmAnswer.Yes));
+        Assert.Single(run.Effects.OfType<RunInteractiveRebaseEffect>());
     }
 
     [Fact]
-    public void GivenTheRewordPrompt_WhenTheTabIsClosed_ThenThePromptIsCancelled()
+    public void GivenAnUnchangedMessage_WhenSaving_ThenTheEditorClosesAndNothingIsAsked()
     {
         var (state, tabId) = Opened("alpha");
-        var planned = AppReducer.Reduce(state, new QuickRebasePlanned(tabId, Plan(QuickRebaseKind.Reword)));
-        var shown = Assert.IsType<ShowPromptEffect>(Assert.Single(planned.Effects));
-        state = AppReducer.Reduce(planned.State, new PromptRequestedCommand(shown.Request)).State;
 
-        var update = AppReducer.Reduce(state, new CloseTabCommand(tabId));
+        var after = Press(Planned(state, tabId).State, tabId, ActionIds.RebaseEditorMessageSave, out var saved);
 
-        Assert.Null(update.State.Shell.Prompt);
+
+        Assert.False(after.Shell.RebaseEditor.IsOpen);
+        Assert.Contains(new SetKeyModeEffect(KeyMode.Normal), saved.Effects);
+        Assert.DoesNotContain(saved.Effects, effect => effect is ShowConfirmEffect);
     }
 
     [Fact]
-    public void GivenAnEmptySubject_WhenAccepted_ThenThePromptOpensAgainWithTheTypedText()
+    public void GivenAChangedMessage_WhenPressingEscTwice_ThenTheFirstWarnsAndTheSecondClosesEverything()
     {
         var (state, tabId) = Opened("alpha");
-        var planned = AppReducer.Reduce(state, new QuickRebasePlanned(tabId, Plan(QuickRebaseKind.Reword)));
-        var shown = Assert.IsType<ShowPromptEffect>(Assert.Single(planned.Effects));
-        state = AppReducer.Reduce(planned.State, new PromptRequestedCommand(shown.Request)).State;
-        for (var index = 0; index < "Add feature".Length; index++)
-        {
-            state = AppReducer.Reduce(state, new PromptKeyPressedCommand(new KeyEvent(KeyNames.Backspace))).State;
-        }
+        var typed = Type(Planned(state, tabId).State, tabId, "!");
 
-        var accepted = AppReducer.Reduce(state, new PromptAcceptedCommand());
-        var reopened = Assert.IsType<ShowPromptEffect>(accepted.Effects.OfType<ShowPromptEffect>().Single());
-        state = AppReducer.Reduce(accepted.State, new PromptRequestedCommand(reopened.Request)).State;
+        var warned = Press(typed, tabId, ActionIds.Cancel, out var first);
+        var closed = Press(warned, tabId, ActionIds.Cancel, out var second);
 
-        Assert.Equal(string.Empty, state.Shell.Prompt!.Text);
-        Assert.Equal(KeyMode.Insert, state.Shell.Mode);
-        Assert.Contains(accepted.Effects, effect => effect is PostStatusEffect { Severity: StatusSeverity.Warning });
+        Assert.True(warned.Shell.RebaseEditor.IsEditingMessage);
+        Assert.Single(first.Effects.OfType<PostStatusEffect>());
+        Assert.False(closed.Shell.RebaseEditor.IsOpen);
+        Assert.Contains(new SetKeyModeEffect(KeyMode.Normal), second.Effects);
     }
+
+    [Fact]
+    public void GivenARewordPlanOfATabNotShown_WhenItArrives_ThenNothingOpens()
+    {
+        var (state, tabId) = Opened("alpha");
+        state = AppReducer.Reduce(state, new OpenRepositoryCommand(Located("beta"))).State;
+
+        var update = Planned(state, tabId);
+
+        Assert.False(update.State.Shell.RebaseEditor.IsOpen);
+        Assert.Equal(RebaseReducer.ChangedNotice, Assert.Single(update.Effects.OfType<PostStatusEffect>()).Text);
+    }
+
+    private static AppUpdate Planned(AppState state, TabId tabId) =>
+        AppReducer.Reduce(state, new QuickRebasePlanned(tabId, Plan(QuickRebaseKind.Reword)));
+
+    private static AppState Type(AppState state, TabId tabId, string text) =>
+        AppReducer.Reduce(state, new RebaseEditorKeyTyped(tabId, new KeyEvent(text))).State;
+
+    private static AppState Press(AppState state, TabId tabId, ActionId action, out AppUpdate update)
+    {
+        update = AppReducer.Reduce(state, new RebaseEditorActionPressed(tabId, action, null, 10));
+
+        return update.State;
+    }
+
+    private static ConfirmRequestedCommand ShowConfirm(ShowConfirmEffect confirm) =>
+        new(confirm.Prompt, confirm.OnAccepted, null);
 
     private static RebaseOntoRequested OntoRequest(TabId tabId) =>
         new(tabId, new RebaseSelection(null, null, Target));

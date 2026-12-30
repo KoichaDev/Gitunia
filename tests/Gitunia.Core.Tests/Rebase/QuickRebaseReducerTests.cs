@@ -1,9 +1,7 @@
 using Gitunia.Core.Operations;
 using System.Collections.Immutable;
 using Gitunia.Core.Effects;
-using Gitunia.Core.Prompts;
 using Gitunia.Core.Rebase;
-using Gitunia.Core.Running;
 using Gitunia.Core.Status;
 using Gitunia.Git.Operations.Models;
 using Gitunia.Git.Rebase;
@@ -142,33 +140,6 @@ public class QuickRebaseReducerTests
     }
 
     [Fact]
-    public void GivenARewordPlan_WhenItArrives_ThenTheSubjectPromptOpensWithTheCurrentSubject()
-    {
-        var plan = Plan(QuickRebaseKind.Reword);
-
-        var effects = Reduce(new QuickRebasePlanned(Tab, plan));
-
-        var request = Assert.IsType<ShowPromptEffect>(Assert.Single(effects)).Request;
-        Assert.Equal("Reword commit", request.Title);
-        Assert.Equal("New subject for 2222222; the rest of the message is kept", request.Context);
-        Assert.Equal("next", request.AcceptLabel);
-        Assert.Equal("Add feature", request.InitialText);
-        Assert.Equal(Tab, request.Owner);
-        var answered = request.OnAccepted.Answered(new PromptAnswer("typed", null));
-        Assert.Equal(new QuickRebaseSubjectAccepted(Tab, plan, "typed"), answered);
-    }
-
-    [Fact]
-    public void GivenARewordPlanOfATabNotShown_WhenItArrives_ThenNoPromptOpens()
-    {
-        var planned = new QuickRebasePlanned(Tab, Plan(QuickRebaseKind.Reword));
-
-        var effects = RebaseReducer.Reduce(planned, Context(active: false));
-
-        Assert.Equal(RebaseReducer.ChangedNotice, Warning(effects));
-    }
-
-    [Fact]
     public void GivenHeadMovedWhilePlanning_WhenThePlanArrives_ThenNothingIsAsked()
     {
         var tab = Repository(head: OnBranch(commit: Older));
@@ -194,53 +165,6 @@ public class QuickRebaseReducerTests
         var tab = Repository(operation: Stopped(RepositoryOperation.Rebase));
 
         var effects = RebaseReducer.Reduce(new QuickRebasePlanned(Tab, Plan(QuickRebaseKind.Drop)), Context(tab));
-
-        Assert.Equal(RebaseReducer.ChangedNotice, Warning(effects));
-    }
-
-    [Fact]
-    public void GivenTheSubjectPrompt_WhenANewSubjectIsAccepted_ThenTheConfirmNamesIt()
-    {
-        var plan = Plan(QuickRebaseKind.Reword);
-
-        var effects = Reduce(new QuickRebaseSubjectAccepted(Tab, plan, "  Better subject "));
-
-        var show = Assert.IsType<ShowConfirmEffect>(Assert.Single(effects));
-        Assert.Equal("Reword commit", show.Prompt.Title);
-        Assert.Equal(
-            "Reword 2222222 \"Add feature\" to \"Better subject\"? The rest of its message is kept.",
-            show.Prompt.Lines[0]);
-        Assert.Equal("Better subject", Assert.IsType<QuickRebaseConfirmed>(show.OnAccepted).Target.NewSubject);
-    }
-
-    [Theory]
-    [InlineData("", "The subject is empty: type one or Esc to cancel")]
-    [InlineData("   ", "The subject is empty: type one or Esc to cancel")]
-    [InlineData("Add feature", "Subject unchanged: edit it or Esc to cancel")]
-    [InlineData(" Add feature ", "Subject unchanged: edit it or Esc to cancel")]
-    public void GivenTheSubjectPrompt_WhenTheSubjectIsEmptyOrUnchanged_ThenItOpensAgainWithAReason(
-        string typed,
-        string notice)
-    {
-        var plan = Plan(QuickRebaseKind.Reword);
-
-        var effects = Reduce(new QuickRebaseSubjectAccepted(Tab, plan, typed));
-
-        Assert.Equal(notice, Assert.IsType<PostStatusEffect>(effects[0]).Text);
-        var request = Assert.IsType<ShowPromptEffect>(effects[1]).Request;
-        Assert.Equal(typed, request.InitialText);
-        Assert.Equal("Reword commit", request.Title);
-        Assert.DoesNotContain(effects, effect => effect is OperationEffect or ShowConfirmEffect);
-    }
-
-    [Fact]
-    public void GivenTheSubjectPrompt_WhenHeadMovedMeanwhile_ThenNoConfirmOpens()
-    {
-        var tab = Repository(head: OnBranch(commit: Older));
-
-        var effects = RebaseReducer.Reduce(
-            new QuickRebaseSubjectAccepted(Tab, Plan(QuickRebaseKind.Reword), "New"),
-            Context(tab));
 
         Assert.Equal(RebaseReducer.ChangedNotice, Warning(effects));
     }

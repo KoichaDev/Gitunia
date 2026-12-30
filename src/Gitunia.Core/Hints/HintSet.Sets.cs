@@ -79,7 +79,9 @@ public static partial class HintSet
     public static IReadOnlyList<KeyHint> ForConflictEdit() => ConflictEdit;
 
     /// <summary>The hints while a reword's message is edited in the rebase todo editor.</summary>
-    public static IReadOnlyList<KeyHint> ForRebaseMessage() => RebaseMessage;
+    /// <param name="isDirect">True when the editor was opened from the graph, where Esc cancels the reword.</param>
+    public static IReadOnlyList<KeyHint> ForRebaseMessage(bool isDirect = false) =>
+        isDirect ? DirectReword : RebaseMessage;
 
     /// <summary>The hints in the footer of the commands popup.</summary>
     public static IReadOnlyList<KeyHint> ForPalette() => Palette;

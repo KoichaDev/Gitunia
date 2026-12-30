@@ -13,7 +13,7 @@ public class HelpAllCommandsTests
 {
     private static readonly KeyBindingTable Table = DefaultKeymap.Create();
 
-    private static readonly string[] HiddenVariantKeys = ["d", "f", "I", "w"];
+    private static readonly string[] HiddenVariantKeys = ["d", "f", "I"];
     private static readonly string[] ClusterActions = ["b.one", "a.one", "c.one", "b.two", "a.two"];
     private static readonly string[] ArrangedActions = ["b.one", "b.two", "a.one", "a.two", "c.one"];
     private static readonly string?[] ArrangedClusters = ["b", "b", "a", "a", null];
@@ -79,7 +79,7 @@ public class HelpAllCommandsTests
             feeder.State.PendingSequence);
         var more = rows.ToList().FindIndex(row => row.Key == "+");
 
-        Assert.Equal(rows.Count - 1, more + 4);
+        Assert.Equal(rows.Count - 1, more + HiddenVariantKeys.Length);
         Assert.DoesNotContain(rows.Take(more), row => HiddenVariantKeys.Contains(row.Key));
     }
 

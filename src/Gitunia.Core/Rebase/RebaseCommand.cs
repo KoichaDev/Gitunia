@@ -30,12 +30,6 @@ public sealed record RebaseOntoConfirmed(TabId TabId, RebaseTarget Target) : Reb
 /// <param name="CommitHash">The commit selected in the graph, null when none.</param>
 public sealed record QuickRebaseRequested(TabId TabId, QuickRebaseKind Kind, string? CommitHash) : RebaseCommand(TabId);
 
-/// <summary>The reword subject prompt was accepted.</summary>
-/// <param name="TabId">The tab.</param>
-/// <param name="Plan">The plan the prompt was opened for.</param>
-/// <param name="Text">The typed subject.</param>
-public sealed record QuickRebaseSubjectAccepted(TabId TabId, QuickRebasePlan Plan, string Text) : RebaseCommand(TabId);
-
 /// <summary><c>y</c> in the quick rebase confirm; the target is what the user saw.</summary>
 /// <param name="TabId">The tab.</param>
 /// <param name="Target">What the quick rebase acts on.</param>

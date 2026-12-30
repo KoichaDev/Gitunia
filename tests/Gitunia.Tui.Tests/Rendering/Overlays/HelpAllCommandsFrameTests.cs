@@ -228,12 +228,12 @@ public class HelpAllCommandsFrameTests
                 " <space>br-                                                        ",
                 "│ i  Interactive rebase onto the selection (edit the todo)        │",
                 "│ r  Rebase the current branch onto the selection                 │",
+                "│ w  Reword the commit message (asks first)                       │",
                 "│ ─────────────────────────────────────────────────────────────── │",
                 "│ +  +more (variants and shortcuts)                               │",
                 "│ d  Drop the commit from the branch (asks first)                 │",
                 "│ f  Fix up the commit into the one before it (asks first)        │",
                 "│ I  Interactive rebase from the root commit (selection ignored)  │",
-                "│ w  Reword the commit subject (asks first)                       │",
                 "╰─────────────────────────────────────────────────────────────────╯"),
             WhichKeyText(80));
     }

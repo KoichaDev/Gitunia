@@ -45,6 +45,12 @@ public sealed record RebaseEditorState(
     /// <summary>True while the marked commits are reworded one after the other.</summary>
     public bool IsRewordingMarked { get; init; }
 
+    /// <summary>
+    /// True while the message editor opened straight from the graph: saving asks to rebase at once, and leaving it
+    /// closes the todo behind it.
+    /// </summary>
+    public bool IsDirectReword { get; init; }
+
     /// <summary>The state for a freshly read range: every commit is a pick.</summary>
     public static RebaseEditorState Create(
         TabId tabId,

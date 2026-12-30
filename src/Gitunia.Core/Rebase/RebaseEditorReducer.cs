@@ -40,6 +40,13 @@ public static class RebaseEditorReducer
     /// <summary>How the whole history is named in messages.</summary>
     public const string RootLabel = "the root";
 
+    /// <summary>Shown when a reword from the graph is saved without a change.</summary>
+    public static readonly string UnchangedMessageNotice =
+        $"{UiTexts.Unchanged("Message")}: {UiTexts.NothingWas("rebased")}";
+
+    /// <summary>Shown on the first Esc of an edited message that was opened from the graph.</summary>
+    public const string DiscardMessageNotice = "Press Esc again to discard the new message";
+
     private const string BusyNotice = "Busy: another operation of this tab is still running";
     private const string SelectNotice = "Select a commit (graph) or a branch or tag (sidebar) to rebase onto";
 
@@ -59,6 +66,7 @@ public static class RebaseEditorReducer
         RebaseEditorMessageRead read => MessageRead(session, read),
         RebaseEditorNotStarted notStarted => NotStarted(session, notStarted, context),
         RebaseEditorOpenRequested open => Open(session, open, context),
+        RebaseEditorRewordPlanned planned => OpenReword(session, planned.Plan, context),
         RebaseEditorRangeRead read => RangeRead(session, read, context),
         RebaseEditorReadCancelled => Done(session with { IsReading = false }),
         RebaseEditorReadFailed failed => Done(session with { IsReading = false }, Post(failed.Text, failed.Severity)),
@@ -129,6 +137,31 @@ public static class RebaseEditorReducer
             tab.Head.CommitHash!);
 
         return Done(next, effect);
+    }
+
+    // The quick rebase plan already holds the range and the full message, so nothing more is read.
+    private static RebaseEditorUpdate OpenReword(
+        RebaseEditorSession session,
+        QuickRebasePlan plan,
+        RebaseEditorContext context)
+    {
+        var tab = context.Tab;
+        if (session.IsOpen
+            || session.IsReading
+            || !context.IsActive
+            || context.IsOverlayOpen
+            || !string.Equals(tab.Head?.CommitHash, plan.Head, StringComparison.Ordinal)
+            || RebaseGuard.Refusal(tab, null) is not null)
+        {
+            return Done(session, Post(RebaseReducer.ChangedNotice));
+        }
+
+        var label = plan.Base.Onto is { } onto ? ShortHash.Of(onto) : RootLabel;
+        var todo = RebaseEditorState.Create(tab.Id, tab.Head!.BranchName!, label, plan.Base, plan.Head, plan.Range);
+        var index = plan.Range.ToList().FindIndex(item => item.Hash == plan.Commit && !item.Action.IsStructure());
+        var state = todo.MoveTo(index) with { IsDirectReword = true };
+
+        return OpenMessage(session, state, plan.Message);
     }
 
     // The range was read for the state of a moment ago.
@@ -262,6 +295,11 @@ public static class RebaseEditorReducer
                 return Done(session, Post(BlankMessageNotice));
             }
 
+            if (state.IsDirectReword)
+            {
+                return SaveDirectReword(session, state, context);
+            }
+
             return Saved(session, state.SaveEdit(), context);
         }
 
@@ -277,10 +315,45 @@ public static class RebaseEditorReducer
 
         if (action == ActionIds.Cancel || action == ActionIds.NavigateBack)
         {
+            if (state.IsDirectReword)
+            {
+                return LeaveDirectReword(session, state);
+            }
+
             return Done(session with { Editor = state.CancelEdit() }, new SetKeyModeEffect(KeyMode.Normal));
         }
 
         return Done(session);
+    }
+
+    // A declined confirm leaves the todo with the reword in it, so the typed message is not lost.
+    private static RebaseEditorUpdate SaveDirectReword(
+        RebaseEditorSession session,
+        RebaseEditorState state,
+        RebaseEditorContext context)
+    {
+        if (!state.Edit!.IsChanged)
+        {
+            var closed = Close(session);
+
+            return closed with { Effects = [.. closed.Effects, Post(UnchangedMessageNotice)] };
+        }
+
+        var saved = state.SaveEdit() with { IsDirectReword = false };
+        var asked = Ask(session with { Editor = saved }, saved, context);
+
+        return asked with { Effects = [new SetKeyModeEffect(KeyMode.Normal), .. asked.Effects] };
+    }
+
+    // There is no todo to go back to, so Esc closes everything; a changed message takes a second press.
+    private static RebaseEditorUpdate LeaveDirectReword(RebaseEditorSession session, RebaseEditorState state)
+    {
+        if (state.Edit!.IsChanged && !state.IsDiscardPending)
+        {
+            return Done(session with { Editor = state.AskDiscard() }, Post(DiscardMessageNotice));
+        }
+
+        return Close(session);
     }
 
     private static RebaseEditorUpdate TypeKey(
@@ -316,7 +389,9 @@ public static class RebaseEditorReducer
     {
         var edit = state.Edit!.Apply(input, out var effects);
 
-        return Done(session with { Editor = state with { Edit = edit } }, effects);
+        var next = state with { Edit = edit, IsDiscardPending = false };
+
+        return Done(session with { Editor = next }, effects);
     }
 
     private static RebaseEditorUpdate ClickRow(RebaseEditorSession session, int index) =>

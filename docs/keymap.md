@@ -136,7 +136,7 @@ Every default key binding, one table per view. The design rules, notation and mo
 | `<space>bri` | Normal | `rebase.interactive` | Interactive rebase onto the selection (edit the todo) |
 | `<space>brI` | Normal | `rebase.interactive-root` | Interactive rebase from the root commit (selection ignored) |
 | `<space>brf` | Normal | `rebase.fixup` | Fix up the commit into the one before it (asks first) |
-| `<space>brw` | Normal | `rebase.reword` | Reword the commit subject (asks first) |
+| `<space>brw` | Normal | `rebase.reword` | Reword the commit message (asks first) |
 | `<space>brd` | Normal | `rebase.drop` | Drop the commit from the branch (asks first) |
 | `<space>l` | Normal | `reflog.open` | Open the reflog of HEAD (of the branch under the sidebar cursor) |
 | `<space>.` | Normal | `menu.open-for-row` | Open the actions menu of the selected row |
